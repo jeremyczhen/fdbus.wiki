@@ -59,6 +59,7 @@ For array of scalar types, template CFdbScalarArray<scalar_T> is introduced, whi
 Serialization of scalar types:
 
 #include <common_base/fdbus.h>
+
 /* fill up data1, data2, data3, ... */
 uint8_t *serialize_data(int32_t data1, uint16_t data2, const std::string &data3, const CFdbScalarArray<int64_t> &data4, const CFdbScalarArray<std::string> &data5, uint32_t *size)
 {
@@ -74,6 +75,7 @@ uint8_t *serialize_data(int32_t data1, uint16_t data2, const std::string &data3,
 Deserialization of scalar types:
 
 #include <common_base/fdbus.h>
+
 bool deserialize_data(int32_t &data1, uint16_t data2, std::string &data3, CFdbScalarArray<int64_t> &data4, CFdbScalarArray<std::string> &data5, const uint8_t *buffer, uint32_t size)
 {
     CFdbSimpleDeserializer deserializer(buffer, size);
