@@ -58,20 +58,18 @@ std::string
 For array of scalar types, template CFdbScalarArray<scalar_T> is introduced, which hold any number of data of scalar type for serialization or deserialization. The following is an example of serdes of scalar types:
 Serialization of scalar types:
 
-#include <common_base/fdbus.h>
-
-/* fill up data1, data2, data3, ... */
-
-uint8_t *serialize_data(int32_t data1, uint16_t data2, const std::string &data3, const CFdbScalarArray<int64_t> &data4, const CFdbScalarArray<std::string> &data5, uint32_t *size)
-{
-    CFdbSimpleSerializer serializer;
-    serializer << data1 << data2 << data3 << data4 << data5; // serialize all scalar types
-    uint32_t data_size = serializer.bufferSize(); // get size of serialized data
-    uint8_t *data = (uint8_t *)malloc(data_size);
-    serializer.toBuffer(data, data_size); // copy serialized data to buffer
-    *size = data_size;
-    return data;
-}
+ #include <common_base/fdbus.h>
+ /* fill up data1, data2, data3, ... */
+ uint8_t *serialize_data(int32_t data1, uint16_t data2, const std::string &data3, const CFdbScalarArray<int64_t> &data4, const CFdbScalarArray<std::string> &data5, uint32_t *size)
+ {
+     CFdbSimpleSerializer serializer;
+     serializer << data1 << data2 << data3 << data4 << data5; // serialize all scalar types
+     uint32_t data_size = serializer.bufferSize(); // get size of serialized data
+     uint8_t *data = (uint8_t *)malloc(data_size);
+     serializer.toBuffer(data, data_size); // copy serialized data to buffer
+     *size = data_size;
+     return data;
+  }
 
 Deserialization of scalar types:
 
