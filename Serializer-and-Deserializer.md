@@ -58,6 +58,8 @@ std::string
 For array of scalar types, template CFdbScalarArray<scalar_T> is introduced, which hold any number of data of scalar type for serialization or deserialization. The following is an example of serdes of scalar types:
 Serialization of scalar types:
 
+/****************************** Deserialization *************************************/
+
  #include <common_base/fdbus.h>
  /* fill up data1, data2, data3, ... */
  uint8_t *serialize_data(int32_t data1, uint16_t data2, const std::string &data3, const CFdbScalarArray<int64_t> &data4, const CFdbScalarArray<std::string> &data5, uint32_t *size)
