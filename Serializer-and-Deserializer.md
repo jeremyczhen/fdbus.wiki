@@ -40,6 +40,6 @@ status_t BnSensorEventConnection::onTransact(
 
 First it takes lots of efforts to code then line by line if there are lots of members to be serialized. Complex data structure such as recursive structure or structure array worsen the case: you have to walk into each embedded structures or iterate through all structures to serialize the whole message. Second the procedure of serialization and deserialization should exactly match each other or fail might happen, including the order of members and type of each member. Third it is not self-interpretation and not suitable for presentation or documentation. Last the code is written in C++, not able to translate to other programming language automatically.
 
-As a result IDL (Interface Description Language) is introduced which uses a descriptive format to 
+As a result IDL (Interface Description Language) is introduced which uses a descriptive format to define interface spec and generate source code for multiple programming language (called language binding) to alleviate programmers from boring serdes (serialization/deserialization). An example is AIDL, which is used by Android to define interface spec in generic format and generate source code for C++ and Java. There are a variety of IDL each with its own format and language-binding.
 
-
+FDBus, being 
