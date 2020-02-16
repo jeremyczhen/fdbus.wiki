@@ -42,4 +42,13 @@ First it takes lots of efforts to code then line by line if there are lots of me
 
 As a result IDL (Interface Description Language) is introduced which uses a descriptive format to define interface spec and generate source code for multiple programming language (called language binding) to alleviate programmers from boring serdes (serialization/deserialization). An example is AIDL, which is used by Android to define interface spec in generic format and generate source code for C++ and Java. There are a variety of IDL each with its own format and language-binding.
 
-FDBus, being 
+Like other IPC, FDBus also expect serdes of message for transmission over socket wire. A build-in light weight (simple) serdes is used for message exchange between FDBus internal services (name_server, host_server...). It can also be adopted by user services as a shortcut for interface definition. However, FDBus is not bound with specific serdes. It supports customization of serdes so that your favorate method such as protocol buffer or JSON can be of choise. This article takes the build-in serdes and protocol buffer as example for usage of serdes in FDBus.
+
+build-in serdes
+The build-in serdes is provided along with FDBus library. It is so light weight that no language other than C++ is supported, nor IDL for interface definition. The advantage is easy to use as well as can satisfy most use cases. It support most basic scalar types, array of scalar type, complex type and array of complex type. The following scalar types are supported so far:
+(u)int_(8|16|32|64)_t
+bool
+const char *
+std::string
+
+For array of scalar types, template CFdbScalarArray<scalar_T> is introduced, which hold any number of data of scalar type for serialization or deserialization. The following is an example of 
