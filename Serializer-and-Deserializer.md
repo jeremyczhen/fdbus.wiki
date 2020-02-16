@@ -1,6 +1,8 @@
 Serialization is the procedure of streamlizing data structure of specific programming language for transportation via wire or storage in disk. Deserialization is the reverse of serialization: it accepts streams from wire or disk and recover it as data structure of specific programming language.
 Serialization and deserialization are tedious and error-pron tasks. The following style of code can be seen everywhere in Android:
+
 /****************************** Serialization *************************************/
+
     virtual status_t enableDisable(int handle, bool enabled, nsecs_t samplingPeriodNs,
                                    nsecs_t maxBatchReportLatencyNs, int reservedFlags)
     {
