@@ -40,20 +40,18 @@ status_t BnSensorEventConnection::onTransact(
 }
 ```
 
-First it takes lots of efforts to code then line by line if there are lots of members to be serialized. Complex data structure such as recursive structure or structure array worsen the case: you have to walk into each embedded structures or iterate through all structures to serialize the whole message. Second the procedure of serialization and deserialization should exactly match each other or fail might happen, including the order of members and type of each member. Third it is not self-interpretation and not suitable for presentation or documentation. Last the code is written in C++, not able to translate to other programming language automatically.
+First it takes many efforts to code then line by line if there are lots of members to be serialized. Complex data structure such as recursive structure or structure array worsen the case: you have to walk into each embedded structures or iterate through all structures to serialize the whole message. Second the procedure of serialization and deserialization should exactly match each other or fail might happen, including the order of readXXX/writeXXX and type of each member. Third it is not self-interpretation and not suitable for presentation or documentation. Finally the code is written in C++, not able to convert to other programming language automatically.
 
-As a result IDL (Interface Description Language) is introduced which uses a descriptive format to define interface spec and generate source code for multiple programming language (called language binding) to alleviate programmers from boring serdes (serialization/deserialization). An example is AIDL, which is used by Android to define interface spec in generic format and generate source code for C++ and Java. There are a variety of IDL each with its own format and language-binding.
+As a result IDL (Interface Description Language) is introduced which uses a descriptive format to define interface spec and generate source code for multiple programming language (called language binding), alleviating programmers from boring serdes (serialization/deserialization) coding. An example is AIDL, which is used by Android to define interface spec in common format and generate source code for C++ and Java. There are a variety of IDL each with its own format and language-binding.
 
-Like other IPC, FDBus also expect serdes of message for transmission over socket wire. A build-in light weight (simple) serdes is used for message exchange between FDBus internal services (name_server, host_server...). It can also be adopted by user services as a shortcut for interface definition. However, FDBus is not bound with specific serdes. It supports customization of serdes so that your favorate method such as protocol buffer or JSON can be of choise. This article takes the build-in serdes and protocol buffer as example for usage of serdes in FDBus.
+Like other IPC, FDBus also expect serialization/deserialization of message for transmission over socket wire. A build-in light weight (simple) serdes is used for message exchange between FDBus internal services (name_server, host_server...). But it can also be adopted by applications if no custom serdes is used. However, FDBus is not bound with specific serdes. It supports customization of serdes so that your favorate method such as protocol buffer or JSON can be of choise. This article takes the build-in serdes and protocol buffer as example for usage of serdes in FDBus.
 
-Serdes for FDBus
-================
-build-in serdes
-----------------
-The build-in serdes is provided along with FDBus library. It is so light weight that no language other than C++ is supported, nor IDL for interface definition. The advantage is easy to use as well as can satisfy most use cases. It support most basic scalar types, array of scalar type, complex type and array of complex type.
+FDBus build-in serdes
+=====================
+The build-in serdes is provided along with FDBus library. It is so 'light weight' that no language other than C++ is supported, nor IDL for interface definition. The advantage is easy to use as well as can satisfy most use cases. It support most basic scalar types, array of scalar type, complex type and array of complex type.
 
 Scalar types
-............
+------------
 The following scalar types are supported so far:
 
 ```
@@ -63,8 +61,9 @@ const char *
 std::string
 ```
 
-For array of scalar types, template CFdbScalarArray<scalar_T> is introduced, which hold any number of data of scalar type for serialization or deserialization. The following is an example of serdes of scalar types:
-Serialization of scalar types:
+Array of scalar types is built up by CFdbScalarArray<scalar_T>, which hold any number of data of scalar type for serialization or deserialization. The following is an example of serdes of scalar types:
+Serialization of scalar types
+..............................
 
 ```
 #include <common_base/fdbus.h>
@@ -81,7 +80,8 @@ uint8_t *serialize_data(int32_t data1, uint16_t data2, const std::string &data3,
 }
 ```
 
-Deserialization of scalar types:
+Deserialization of scalar types
+................................
 
 ```
 #include <common_base/fdbus.h>
@@ -94,7 +94,7 @@ bool deserialize_data(int32_t &data1, uint16_t data2, std::string &data3, CFdbSc
 ```
 
 Complex types
-.............
+--------------
 Data structure that can be serialized or deserialized is called parcelable structure. Complex type provides a mechanism to build up parcelable structure in a recursive way: a parcelable structure is composed of members of scalar, parcelable structure or array of both. It looks like you send a message with complex data structure at one side and reconstruct it at other side. Array of complex type can be defined with CFdbComplexArray<complex_T>. Complex type should inherit from IFdbParcelable so that it can be accepted by serializer with "<<" or deserializer with ">>". The following example shows how to define a single complex type as well as an array of it:
 
 ```
@@ -144,12 +144,12 @@ deserializer >> mCustomers;
 
 Message builder and parser
 ===========================
-Data of scalar types or complex types are not fed to FDBus directly. Instead a data structure called builder or parser is required to support customized serdes. For build-in serdes, the builder and parser is already available. Other builder or parser supporting serdes like protocol buffer or JSON can also be created.
+Data of scalar types or complex types are not fed to FDBus directly. Instead data structures called builder and parser are required to support customized serdes. For build-in serdes, the builder and parser is already available. Other builder or parser supporting serdes like protocol buffer or JSON can also be created.
 
 All builder should be subclass of IFdbMsgBuilder; all parser should be subclass of IFdbMsgParser.
 
-Build-n builder and parser
---------------------------
+Build-in builder and parser
+-----------------------------
 The following is an example of method invoke using build-in builder:
 
 ```
@@ -179,6 +179,7 @@ protected:
             case MSG_CODE_PERSON_INFO: {
                 CPerson person;
                 CFdbParcelableParser parser(person); // delegate the parcelable structure to parser
+                msg->deserialize(parser);
                 // Now person is filled with values received from client 
             }break;
         }
@@ -193,7 +194,7 @@ As mentioned before, in addition to build-in serdes, you can create your own ser
 
 C++ binding
 -----------
-
+The following table shows examples of protobuf IDL with the associated C++ binding:
 +-------------------------------------+------------------+------------------------------+-------------------------------+
 | protocol buffer idl                 | generated class  | retrieve members             | change members                |
 +=====================================+==================+==============================+===============================+
@@ -217,3 +218,20 @@ C++ binding
 |                                     |                  |  const ::N1::MyMsg &a = *it; |                               |
 |                                     |                  | // retrieve data from MyMsg  |                               |
 +-------------------------------------+------------------+------------------------------+-------------------------------+
+
+Builder and parser for protocol buffer
+---------------------------------------
+The implementation of builder and parser for protocol buffer can be found at example/CFdbProtoMsgBuilder.h and example/CFdbProtoMsgBuilder.c. The following code show how to transmit protocol buffer data structure using FDBus:
+
+```
+/* serialization: */
+::N1::MyMsg msg;
+// fill msg with data to be send
+CFdbProtoMsgBuilder builder(msg); // refer to example/CFdbProtoMsgBuilder.[h|cpp]
+my_client.invoke(MSG_CODE_PERSON_INFO, builder); // serialize and call method upon server
+
+/* deserialization: */
+::N1::MyMsg msg;
+CFdbProtoMsgParser parser(msg); // refer to example/CFdbProtoMsgBuilder.[h|cpp]
+msg->deserialize(parser); // deserialize it
+```
