@@ -194,6 +194,26 @@ As mentioned before, in addition to build-in serdes, you can create your own ser
 C++ binding
 -----------
 
-+------------------------+------------+----------+----------+
-|  hello | world | ! | ! |
-+========================+============+==========+==========+
++-------------------------------------+------------------+------------------------------+-------------------------------+
+| protocol buffer idl                 | generated class  | retrieve members             | change members                |
++=====================================+==================+==============================+===============================+
+| package N1;                         | ::N1::MyMsg      | ::N1::MyMsg::ip_address()    | ::N1::MyMsg::set_ip_address() |
+| message MyMsg                       |                  | ::N1::MyMsg::ns_url()        | ::N1::MyMsg::set_ns_url()     |
+| {                                   |                  | ::N1::MyMsg::host_name()     | ::N1::MyMsg::set_host_name()  |
+|     required string ip_address = 1; |                  |                              |                               |
+|     required string ns_url = 2;     |                  |                              |                               |
+|     optional string host_name = 3;  |                  |                              |                               |
+| }                                   |                  |                              |                               |
++-------------------------------------+------------------+------------------------------+-------------------------------+
+| package N1;                         | ::N1::TheMsg     | N1::TheMsg msg;              | N1::TheMsg msg;               |
+| message TheMsg                      |                  | const ::google::protobuf::   | N1::MyMsg al =                |
+| {                                   |                  | RepeatedPtrField<N1::TheMsg> |    msg.add_addr_list();       |
+|     repeated MyMsg addr_list = 1;   |                  |   &al = msg.addr_list();     | a1.set_xxx();                 |
+| }                                   |                  | for (::google::protobuf::    |                               |
+|                                     |                  | RepeatedPtrField<N1::TheMsg> |                               |
+|                                     |                  | ::const_iterator it =        |                               |
+|                                     |                  | al.begin(); it != al.end;    |                               |
+|                                     |                  | ++ it) {                     |                               |
+|                                     |                  |  const ::N1::MyMsg &a = *it; |                               |
+|                                     |                  | // retrieve data from MyMsg  |                               |
++-------------------------------------+------------------+------------------------------+-------------------------------+
