@@ -5,7 +5,6 @@ Serialization is the procedure of streamlizing data structure of specific progra
 Serialization and deserialization are tedious and error-pron tasks. The following style of code can be seen everywhere in Android:
 
 ```
-.. code-block:: C++
 /****************************** Serialization *************************************/
     virtual status_t enableDisable(int handle, bool enabled, nsecs_t samplingPeriodNs,
                                    nsecs_t maxBatchReportLatencyNs, int reservedFlags)
@@ -151,4 +150,50 @@ All builder should be subclass of IFdbMsgBuilder; all parser should be subclass 
 
 Build-n builder and parser
 --------------------------
-The following is an example of 
+The following is an example of method invoke using build-in builder:
+
+```
+class CMyClient : public CBaseClient
+{
+    // implementation of client
+};
+
+CMyClient my_client;
+CPerson person;
+// fill data member of person with value to be sent
+...
+CFdbParcelableBuilder builder(person); // delegate the parcelable structure to builder
+my_client.invoke(MSG_CODE_PERSON_INFO, builder); // call method upon server
+```
+The following is example of message handle using build-in parser:
+
+```
+class CMyServer : public CBaseServer
+{
+protected:
+    void onInvoke(CBaseJob::Ptr &msg_ref)
+    {
+        CBaseMessage *msg = castToMessage<CBaseMessage *>(msg_ref);
+        switch (msg->code())
+        {
+            case MSG_CODE_PERSON_INFO: {
+                CPerson person;
+                CFdbParcelableParser parser(person); // delegate the parcelable structure to parser
+                // Now person is filled with values received from client 
+            }break;
+        }
+    }
+};
+```
+Note that for the same message code (MSG_CODE_PERSON_INFO here), the same data type (CPerson here) should be used.
+
+Google protocol buffer
+======================
+As mentioned before, in addition to build-in serdes, you can create your own serdes to transmit data structure over the wire. Google protocol buffer is one of the candidiate. It support IDL-backed code generation and can be bound to a variety of programming languages.
+
+C++ binding
+-----------
+
++------------------------+------------+----------+----------+
+|  hello | world | ! | ! |
++========================+============+==========+==========+
