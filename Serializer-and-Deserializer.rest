@@ -195,6 +195,7 @@ As mentioned before, in addition to build-in serdes, you can create your own ser
 C++ binding
 -----------
 The following table shows examples of protobuf IDL with the associated C++ binding:
+
 +-------------------------------------+------------------+------------------------------+-------------------------------+
 | protocol buffer idl                 | generated class  | retrieve members             | change members                |
 +=====================================+==================+==============================+===============================+
