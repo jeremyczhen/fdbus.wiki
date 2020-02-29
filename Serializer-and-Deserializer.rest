@@ -57,18 +57,17 @@ The following scalar types are supported so far:
 ```
 (u)int_(8|16|32|64)_t
 bool
-const char *
 std::string
 ```
 
-Array of scalar types is built up by CFdbScalarArray<scalar_T>, which hold any number of data of scalar type for serialization or deserialization. The following is an example of serdes of scalar types:
+Array of scalar types is built up by CFdbParcelableArray<scalar_T>, which hold any number of data of scalar type for serialization or deserialization. The following is an example of serdes of scalar types:
 Serialization of scalar types
 ..............................
 
 ```
 #include <common_base/fdbus.h>
 /* fill up data1, data2, data3, ... */
-uint8_t *serialize_data(int32_t data1, uint16_t data2, const std::string &data3, const CFdbScalarArray<int64_t> &data4, const CFdbScalarArray<std::string> &data5, uint32_t *size)
+uint8_t *serialize_data(int32_t data1, uint16_t data2, const std::string &data3, const CFdbParcelableArray<int64_t> &data4, const CFdbParcelableArray<std::string> &data5, uint32_t *size)
 {
     CFdbSimpleSerializer serializer;
     serializer << data1 << data2 << data3 << data4 << data5; // serialize all scalar types
@@ -85,7 +84,7 @@ Deserialization of scalar types
 
 ```
 #include <common_base/fdbus.h>
-bool deserialize_data(int32_t &data1, uint16_t data2, std::string &data3, CFdbScalarArray<int64_t> &data4, CFdbScalarArray<std::string> &data5, const uint8_t *buffer, uint32_t size)
+bool deserialize_data(int32_t &data1, uint16_t data2, std::string &data3, CFdbParcelableArray<int64_t> &data4, CFdbParcelableArray<std::string> &data5, const uint8_t *buffer, uint32_t size)
 {
     CFdbSimpleDeserializer deserializer(buffer, size);
     deserializer >> data1 >> data2 >> data3 >> data4 >> data5; // deserialize all scalar types
@@ -95,7 +94,7 @@ bool deserialize_data(int32_t &data1, uint16_t data2, std::string &data3, CFdbSc
 
 Complex types
 --------------
-Data structure that can be serialized or deserialized is called parcelable structure. Complex type provides a mechanism to build up parcelable structure in a recursive way: a parcelable structure is composed of members of scalar, parcelable structure or array of both. It looks like you send a message with complex data structure at one side and reconstruct it at other side. Array of complex type can be defined with CFdbComplexArray<complex_T>. Complex type should inherit from IFdbParcelable so that it can be accepted by serializer with "<<" or deserializer with ">>". The following example shows how to define a single complex type as well as an array of it:
+Data structure that can be serialized or deserialized is called parcelable structure. Complex type provides a mechanism to build up parcelable structure in a recursive way: a parcelable structure is composed of members of scalar, parcelable structure or array of both. It looks like you send a message with complex data structure at one side and reconstruct it at other side. Array of complex type can be defined with CFdbParcelableArray<complex_T>. Complex type should inherit from IFdbParcelable so that it can be accepted by serializer with "<<" or deserializer with ">>". The following example shows how to define a single complex type as well as an array of it:
 
 ```
 #include <common_base/fdbus.h>
@@ -131,13 +130,13 @@ private:
     uint8_t mAge;
     int32_t mSalary;
     std::string mAddress;
-    CFdbComplexArray<CCar> mCars;
+    CFdbParcelableArray<CCar> mCars;
 };
 ```
 In the example above, two parcelable structures are defined: CCar which is able to serialize/deserialize three data members; CPerson which serialize/deserialize five members among which the mCars is an array of CCar. CCar behavior like other scalar types since it is subclass of IFdbParcelable. Of course you can further process CPerson in the same way:
 
 ```
-CFdbComplexArray<CPerson> mCustomers;
+CFdbParcelableArray<CPerson> mCustomers;
 serializer << mCustomers;
 deserializer >> mCustomers;
 ```
