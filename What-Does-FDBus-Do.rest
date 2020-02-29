@@ -1,0 +1,12 @@
+Introduction
+=============
+FDBus is a generic distributed component framework for a variety of domains and fields in embedded system. It provides a common solution to build up individual components as well as allow them to work cooperatively by information exchange between them. It is targeted to be the backbone of software architecture in but not limited to the following cases:
+
+In-Vehicle-Infotainment (IVI)
+------------------------------
+A typical IVI system is built upon OSes QNX,  generic Linux or customized Android. There is a trend to form a hybrid system by integration of several OSes into single processor with virtualization. Whatever solution it is, the ultimate result is a distributed system with components running on several distinct hosts. More over, some components is expected to run at desktop such as Windows or Ubuntu for simulation purpose. Giving the various hosts on which the components are expected to run, developers have to deal with different programming environment and runtime environment, dive into unique details of each host, and struggle on portability and reusability across them. On the other hand components distributed on the hosts have to work closely to 
+
+- 
+In-Vehicle-Infotainment
+- instrument cluster
+ - TBox
