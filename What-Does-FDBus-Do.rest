@@ -4,9 +4,18 @@ FDBus is a generic distributed component framework for a variety of domains and 
 
 In-Vehicle-Infotainment (IVI)
 ------------------------------
-A typical IVI system is built upon OSes QNX,  generic Linux or customized Android. There is a trend to form a hybrid system by integration of several OSes into single processor with virtualization. Whatever solution it is, the ultimate result is a distributed system with components running on several distinct hosts. More over, some components is expected to run at desktop such as Windows or Ubuntu for simulation purpose. Giving the various hosts on which the components are expected to run, developers have to deal with different programming environment and runtime environment, dive into unique details of each host, and struggle on portability and reusability across them. On the other hand components distributed on the hosts have to work closely to 
+The operating system (OS) a typical IVI system is built upon includes QNX,  generic Linux or customized Android. Moreover, there is a trend to form a hybrid system by integration of several OSes at single processor with virtualization technology. Whatever solution is selected, the ultimate result is a distributed system with components running on several distinct hosts. Furthermore, some components might possibly run at desktop PC such as Windows or Ubuntu for simulation purpose. Given the various hosts on which the components are expected to run, developers have to deal with miscellaneous programming environment and runtime environment, dive into unique details of each host, and struggle on portability and reusability across platforms. On the other hand components running at the same host or distributed at several hosts are not stand alone. They have to work closely to fulfill complex tasks by data or signal exchange, such as request-reply and event notification.
 
-- 
-In-Vehicle-Infotainment
-- instrument cluster
- - TBox
+To support construct of distributed while cooperative components for a variety of environments, there is a desperate need for a component framework to:
+
+- lay foundation on which component is built up, regardless of the underlying OS and environment
+- provide basic essential utilities for component to build up its own features
+- robustly and seamlessly fuse components into single consistent system irrespective of which host the component is running
+
+Inter-VM Communication
+=======================
+As mentioned before, with the ever-increasing of micro-processor technology, the performance of embedded SOC (System-On-Chip) for vehicle is so powerful that can support not only just IVI, but also more functions such as instrument cluster that previously implemented by separate processor. The two systems can be integrated into single SOC and run simultaneously within their own Virtual Machine(VM) by introducing of hypervisor to manage hardware resource on behalf of physical processor. The guest OS running on top of the virtual machine might be QNX, Linux or Android. The virtual machines are connected via virtual network simulated by hypervisor for message exchange. Some of the components running at the VMs are tightly coupled to keep each other synchronized, or keep information update to date, or make remote call between each other. Furthermore, deployment of components over the VMs might not fix. A component deployed in a VM at the beginning might be transferred to another VM over time. With a common component framework, all components can talk to each other without care about which VM it is running, or whether the communication is local (within the same VM) or remote (between VMs).
+
+Inter-Domain Communication
+===========================
+In the future more and more computation within a specific domain in vehicle such as automatic driving, body control are centralized at a single powerful domain controller thanks to the evolution of micro-processor technology. As a consequence Ethernet will be the dominate connection bus between domain controllers due to high performance, cost efficience and wide acceptance. The components running at the domain controllers is faced up with the same problem: how to achieve communication between each other through vechicle Ethernet with high reliablity, portability, and security? The driving force for a component framework comes not only from the need for connection via Ethernet, but from the fact that domain controllers coming from different suppliers should follow the same protocol spec.
