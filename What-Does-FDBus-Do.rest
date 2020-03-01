@@ -1,6 +1,6 @@
 Introduction
 =============
-FDBus is a generic distributed component framework for a variety of domains and fields in embedded system. It provides a common solution to build up individual components as well as allow them to work cooperatively by information exchange between them. It is targeted to be the backbone of software architecture in but not limited to the following cases:
+FDBus is a generic distributed component framework for a variety of domains and platforms in embedded system. It provides a common solution to build up individual components as well as allow them to work cooperatively by information exchange between them. It is targeted to be the backbone of software architecture in but not limited to the following cases:
 
 In-Vehicle-Infotainment (IVI)
 ------------------------------
@@ -13,9 +13,40 @@ To support construct of distributed while cooperative components for a variety o
 - robustly and seamlessly fuse components into single consistent system irrespective of which host the component is running
 
 Inter-VM Communication
-=======================
+-----------------------
 As mentioned before, with the ever-increasing of micro-processor technology, the performance of embedded SOC (System-On-Chip) for vehicle is so powerful that can support not only just IVI, but also more functions such as instrument cluster that previously implemented by separate processor. The two systems can be integrated into single SOC and run simultaneously within their own Virtual Machine(VM) by introducing of hypervisor to manage hardware resource on behalf of physical processor. The guest OS running on top of the virtual machine might be QNX, Linux or Android. The virtual machines are connected via virtual network simulated by hypervisor for message exchange. Some of the components running at the VMs are tightly coupled to keep each other synchronized, or keep information update to date, or make remote call between each other. Furthermore, deployment of components over the VMs might not fix. A component deployed in a VM at the beginning might be transferred to another VM over time. With a common component framework, all components can talk to each other without care about which VM it is running, or whether the communication is local (within the same VM) or remote (between VMs).
 
 Inter-Domain Communication
-===========================
+---------------------------
 In the future more and more computation within a specific domain in vehicle such as automatic driving, body control are centralized at a single powerful domain controller thanks to the evolution of micro-processor technology. As a consequence Ethernet will be the dominate connection bus between domain controllers due to high performance, cost efficience and wide acceptance. The components running at the domain controllers is faced up with the same problem: how to achieve communication between each other through vechicle Ethernet with high reliablity, portability, and security? The driving force for a component framework comes not only from the need for connection via Ethernet, but from the fact that domain controllers coming from different suppliers should follow the same protocol spec.
+
+Current Solution Overview
+==========================
+Frankly speaking, there is no much options of choice if you are looking for a component framework suitable for embedded systems to meet vehicle environment at this moment or in the near future. The following is a complain upon Linux (https://lwn.net/Articles/580194/):
+
+``Unlike most other kernels, Linux has never had a well-designed IPC mechanism. Windows and Mac OS have this feature; even Android, based on Linux, has one in the form of the "binder" subsystem. Linux, instead, has only had the primitives — sockets, FIFOs, and shared memory — but those have never been knitted together into a reasonable application-level API.``
+
+Anyway there do exist some mechanisms we can take into consideration when designing next generation component framework:
+
+Corba
+------
+Apart from all benefits Corba offers, it is too complex to implement in embedded system. Even for desktop or server, Corba is replaced by some other light-weight solution like SOAP, RESTFul Service.
+
+D-Bus
+------
+According `D-Bus offical website <https://www.freedesktop.org/wiki/Software/dbus/>`_:
+
+``D-Bus is a system for low-overhead, easy to use interprocess communication (IPC). In more detail:``
+
+- ``D-Bus is low-overhead because it uses a binary protocol, and does not have to convert to and from a text format such as XML. Because D-Bus is intended for potentially high-resolution same-machine IPC, not primarily for Internet IPC, this is an interesting optimization. D-Bus is also designed to avoid round trips and allow asynchronous operation, much like the X protocol.``
+- ``D-Bus is easy to use because it works in terms of messages rather than byte streams, and automatically handles a lot of the hard IPC issues. Also, the D-Bus library is designed to be wrapped in a way that lets developers use their framework's existing object/type system, rather than learning a new one specifically for IPC.``
+
+It is true that D-Bus is an excellent system for Linux-based desktop applications. However, it suffers from criticism of its limitation:
+
+``It is well suited to control tasks, but less so for anything that has to carry significant amounts of data. So, for example, D-Bus works well to tell a sound server to change the volume, but one would not want to try to send the actual audio data over the bus. The problem here is the fundamental inefficiencies of the user-space D-Bus implementation; a call-return message requires ten message copies, four message validations, and four context switches — not the way to get good performance. Beyond that, credential passing is limited, there are no timestamps on messages, D-Bus is not available at early boot, connections to security frameworks (e.g. SELinux) must happen in user space, and there are race conditions around the activation of services. D-Bus also suffers from what Lennart described as a "baroque code base" and heavy use of XML.``
+
+SOME/IP
+--------
+The following is description of SOME/IP from `the offical website <http://some-ip.com/index.shtml>`_:
+
+```SOME/IP is an automotive middleware solution that can be used for control messages. It was designed from beginning on to fit devices of different sizes and different operating systems perfectly. This includes small devices like cameras, AUTOSAR devices, and up to head units or telematics devices. It was also made sure that SOME/IP supports features of the Infotainment domain as well as that of other domains in the vehicle, allowing SOME/IP to be used for MOST replacement scenarios as well as more traditional CAN scenarios.```
