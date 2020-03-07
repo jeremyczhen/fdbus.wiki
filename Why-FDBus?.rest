@@ -1,10 +1,10 @@
 Introduction
 =============
-FDBus is a generic distributed component framework for a variety of domains and platforms in embedded system. It provides a common solution to build up individual components as well as allow them to work cooperatively by information exchange between them. It is targeted to be the backbone of software architecture in but not limited to the following cases:
+FDBus is a generic distributed component framework for a variety of domains and platforms in embedded system. It provides a common solution to build up components as well as allow them to work cooperatively by information exchange. It is targeted to be the backbone of software architecture in but not limited to the following cases:
 
 In-Vehicle-Infotainment (IVI)
 ------------------------------
-The operating system (OS) a typical IVI system is built upon includes QNX,  generic Linux or customized Android. Moreover, there is a trend to form a hybrid system by integration of several OSes at single processor with virtualization technology. Whatever solution is selected, the ultimate result is a distributed system with components running on several distinct hosts. Furthermore, some components might possibly run at desktop PC such as Windows or Ubuntu for simulation purpose. Given the various hosts on which the components are expected to run, developers have to deal with miscellaneous programming environment and runtime environment, dive into unique details of each host, and struggle on portability and reusability across platforms. On the other hand components running at the same host or distributed at several hosts are not stand alone. They have to work closely to fulfill complex tasks by data or signal exchange, such as request-reply and event notification.
+The operating system (OS) a typical IVI system is built upon includes QNX,  generic Linux or customized Android. Moreover, there is a trend to form a hybrid system by integration of several OSes at single processor with virtualization technology. Whatever solution is selected, the ultimate result is a distributed system with components running on several connected hosts in vehicle. Furthermore, some components might possibly run at desktop PC such as Windows or Ubuntu for simulation purpose. Given the diverse hosts on which the components are expected to run, developers have to deal with miscellaneous programming environment and runtime environment, dive into unique details of each host, and struggle on portability and reusability across platforms. On the other hand components running at the same host or distributed at several hosts are not stand alone. They have to work closely to fulfill complex tasks by data or signal exchange, such as request-reply and event notification.
 
 To support construct of distributed while cooperative components for a variety of environments, there is a desperate need for a component framework to:
 
@@ -53,11 +53,11 @@ The following is description of SOME/IP from `the offical website <http://some-i
 
 The advantage of SOME/IP is: being a industry standard, it enable ECUs from different suppliers to talk with each other with the same "language". But the disadvantage is obvious: it tries to fits into embedded MCU with extremely limited resource, which in turn limits its functionality in resource-rich cases such as infotainment. Aiming at a specific field - vehicle limits the growth of open-source community. It is tightly coupled with TCP/UDP networking (uni-cast/multi-cast), but doesn't cover local communication (within the same host).
 
-There is no excellent open-source implementation of SOME/IP. The only one - vsomeip, is very ugly in coding style, abuse of mutex, weird security concept, and poor in overall architecture. In addition, it depends on boost library, which leads to considerable number of memory consumption.
+There is no excellent open-source implementation of SOME/IP. The only one - vsomeip, is very ugly in coding style, abuse of mutex, weird security concept, and poor in overall architecture. In addition, it depends on boost library for asynchronous IO and DLT for logging, which leads to considerable amount of memory consumption.
 
 Why FDBus
 ==========
-FDBus is a light-weight powerful implementation of component framework targeting embedded and desktop system. It is very small in footprint: there are only about 25000 LOC (line-of-code) and no dependence on 3rd library. However, it holds almost all features a component framework is supposed to have:
+FDBus is a light-weight powerful implementation of component framework targeting embedded and desktop system. It is rather small in footprint: there are only about 25000 LOC (line-of-code) and no dependence on 3rd library. However, it holds almost all features a component framework is supposed to have:
 
 worker and event loop
 ----------------------
@@ -76,4 +76,19 @@ Worker is a thread running event loop. Event loop functions similiar to boost::a
 
 IPC
 ----
+The central of FDBus is gluing complements by reliable IPC. IPC is 
 
+- Local and remote: IPC takes place within a host or cross host boundary. Whatever it is, the essence is communication between components. FDBus can handle local and remote IPC gracefully: a component doesn't need to be aware of where other components resides when talk with them. FDBus can specify the most suitable connection between components: if two components are running at the same host, UDS (Unix-Domain Socket) is used; if they are deployed at different hosts, TCP socket will be used. The selection 
+- distributed: 
+
+networking
+-----------
+
+multiple language
+------------------
+
+Harden security
+------------------
+
+Logging and Debugging
+----------------------
