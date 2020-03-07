@@ -51,3 +51,29 @@ The following is description of SOME/IP from `the offical website <http://some-i
 
 ``SOME/IP is an automotive middleware solution that can be used for control messages. It was designed from beginning on to fit devices of different sizes and different operating systems perfectly. This includes small devices like cameras, AUTOSAR devices, and up to head units or telematics devices. It was also made sure that SOME/IP supports features of the Infotainment domain as well as that of other domains in the vehicle, allowing SOME/IP to be used for MOST replacement scenarios as well as more traditional CAN scenarios.``
 
+The advantage of SOME/IP is: being a industry standard, it enable ECUs from different suppliers to talk with each other with the same "language". But the disadvantage is obvious: it tries to fits into embedded MCU with extremely limited resource, which in turn limits its functionality in resource-rich cases such as infotainment. Aiming at a specific field - vehicle limits the growth of open-source community. It is tightly coupled with TCP/UDP networking (uni-cast/multi-cast), but doesn't cover local communication (within the same host).
+
+There is no excellent open-source implementation of SOME/IP. The only one - vsomeip, is very ugly in coding style, abuse of mutex, weird security concept, and poor in overall architecture. In addition, it depends on boost library, which leads to considerable number of memory consumption.
+
+Why FDBus
+==========
+FDBus is a light-weight powerful implementation of component framework targeting embedded and desktop system. It is very small in footprint: there are only about 25000 LOC (line-of-code) and no dependence on 3rd library. However, it holds almost all features a component framework is supposed to have:
+
+worker and event loop
+----------------------
+Worker is a thread running event loop. Event loop functions similiar to boost::asio with the limitation that an event loop can only run at a thread. A worker running event loop is able to:
+
+- handle jobs: job is a runnable object that can be thrown to a worker to execute a specific task. A job defines its own method and data to be processed by the method. Sending a job to a worker trigger the worker to run the method within the context of the thread the worker resides. Multiple jobs are queued in queues of the worker to be processed in FIFO style. Triggering a job can be either synchronous or asynchronous: you can send the job to a worker and is blocked until it is processed or send to a worker without blocking.
+- Run timers: Timers can be attached to a worker so that once fired, it will be alarmed at specified interval. Alarming means call the method of Athe timer at the context of attached worker. There is no limitation on number of timer a worker can maintain. Timer can either be periodic or one-shot.
+- handle IO events:
+ I/O means communication via file R/W. An example is socket. IO events are embodied by "watch" - an object defines which file to be monitored and how to deal with IO events:
+
+ - availability of data to read in file
+ - availability of data to write in file
+ - error in file
+ - close of file
+ Watch should be attached to a worker so that events of associated file can be handled within the context of the worker.
+
+IPC
+----
+
