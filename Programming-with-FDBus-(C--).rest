@@ -1,0 +1,277 @@
+Job, Worker and Timer
+=======================
+By definition, worker is a thread running an event loop; job is executable object for worker triggerred manually; timer is executable object for worker triggered by certain duration of time. The following code show how to implement multi-thread and inter-thread communication with them.
+
+.. code-block:: C++
+
+ #include <common_base/fdbus.h>
+ // Define two worker to send job from "sender" to "receiver" periodically
+ static CBaseWorker sender("peer1");
+ static CBaseWorker receiver("peer2");
+
+ // Customize a job to convey user data and perform specific task. All jobs should inhert from CBaseJob
+ class CGreetingJob : public CBaseJob
+ {
+ public:
+    CGreetingJob(const char *greeting_word)
+    {
+        mGreetingWord = greeting_word;
+    }
+ protected:
+    /*
+     * This is the task to be performed by the worker. It can be regarded as callback and will be executed at
+     * the worker thread it is sent to
+     * "worker": the worker where the timer is running
+     * "ref": reference to the job itself. Don't care
+     */
+    void run(CBaseWorker *worker, Ptr &ref)
+    {
+        std::cout << mGreetingWord << std::endl;
+        FDB_LOG_I("Job is received at %s.\n", worker->name().c_str());
+    }
+ private:
+    std::string mGreetingWord;
+ };
+
+ // Customize a timer to throw job from one worker to another. All timers should inherit from CBaseLoopTimer
+ class CSenderTimer : public CBaseLoopTimer
+ {
+ public:
+    // "interval" specify how long the timer expires in ms; "true" means periodic or cyclic timer rather than one-shot
+    CSenderTimer(CBaseWorker &receiver, int32_t interval, bool sync, bool urgent)
+        : CBaseLoopTimer(interval, true)
+        , mReceiver(receiver)
+        , mSync(sync)
+        , mUrgent(urgent)
+    {}
+ protected:
+    /*
+     * This is the task to be performed by the timer. It can be regarded as callback and will be executed
+     * at the worker thread it is attached with
+     */
+    void run()
+    {
+        if (mSync)
+        {
+            /*
+             * send job to the worker "mReceiver" stands for synchronously. The call will block until
+             * CGreetingJob::run() is executed by mReceiver. "0" means no timeout and block infinately;
+             * "mUrgent" is "true" means the job is urgent and will be processed before normal jobs;
+             * "false" means job with normal priority.
+             */
+            mReceiver.sendSync(new CGreetingJob("hello, world!"), 0, mUrgent);
+        }
+        else
+        {
+            /*
+             * send job to the worker "mReceiver" stands for asynchronously. The call will return immediately
+             * after the job is queued in worker.
+             */
+            mReceiver.sendAsync(new CGreetingJob("hello, world!"), mUrgent);
+        }
+        FDB_LOG_I("Job is sent.\n");
+    }
+ private:
+    CBaseWorker &mReceiver;
+    bool mSync;
+    bool mUrgent;
+ };
+
+ int main(int argc, char **argv)
+ {
+    FDB_CONTEXT->start();
+    sender.start(); /* start sender worker thread */
+    receiver.start(); /* start receiver worker thread */
+    auto *sender_timer = new CSenderTimer(receiver, 100, false, false);
+    /*
+     * attach the time with worker "sender". This means once expired, CSenderTimer::run() will be executed
+     * in the context of "sender" thread. "true" means start counting immediately
+     */
+    sender_timer->attach(&sender, true);
+    /*
+     * convert main thread into a worker so that it can run event loop to handle job/timer. In this case
+     * "FDB_WORKER_EXE_IN_PLACE" should be set which means no new thread is created and instead current
+     * thread (here is the main thread) will be used to run event loop.
+     */
+    CBaseWorker background_worker;
+    background_worker.start(FDB_WORKER_EXE_IN_PLACE);
+ }
+
+Message Definition
+=======================
+So far we are working within the boundary of process. Since data can be accessed directly inside a process, it can be carried by job from one thread to another. In the case of multi-process, message has to be convertted into wire format when sending and recovered to message when receiving. FDBus has its own wire formatter but other format such as protocol buffer or jSON can also be used. The following is a definition of message using FDBus build-in formatter.
+
+.. code-block:: C++
+
+ #include <common_base/fdbus.h>
+ // define a message with class being "CCar". It should be subclass of IFdbParcelable
+ class CCar : public IFdbParcelable
+ {
+ public:
+    /*
+     * callback that should be implemented to encode data field into wire format. "serializer" is
+     * provided by FDBus supporting serialization of most scalar types, string type and IFdbParcelable
+     * type (subclass of IFdbParcelable)
+     */
+    void serialize(CFdbSimpleSerializer &serializer) const
+    {
+        serializer << mBrand << mModel << mPrice;
+    }
+    /*
+     * callback that should be implemented to decode wire format into data field. "deserializer" is provided
+     * by FDBus supporting deserialization of most scalar types, string type and IFdbParcelable type
+     * (subclass of IFdbParcelable). Note that the order of data field connected by ">>" should be the
+     * same as that specified in serializer() above
+     */
+    void deserialize(CFdbSimpleDeserializer &deserializer)
+    {
+        deserializer >> mBrand >> mModel >> mPrice;
+    }
+
+    std::string mBrand;
+    std::string mModel;
+    int32_t mPrice;
+ };
+
+ // define another message with class being "CPerson". It should be subclass of IFdbParcelable
+ class CPerson : public IFdbParcelable
+ {
+ public:
+    // see CCar
+    void serialize(CFdbSimpleSerializer &serializer) const
+    {
+        serializer << mName << mAge << mCars << mAddress << mSalary;
+    }
+    // see CCar
+    void deserialize(CFdbSimpleDeserializer &deserializer)
+    {
+        deserializer >> mName >> mAge >> mCars >> mAddress >> mSalary;
+    }
+
+    std::string mName;
+    uint8_t mAge;
+    int32_t mSalary;
+    std::string mAddress;
+
+    /*
+     * This is a special case: it define an array of CCar objects. Template CFdbParcelableArray can be bound
+     *  with all supported types to define an array of data/message. Since CFdbParcelableArray is also
+     * subclass of IFdbParcelable, it can be accepted by serializer/deserializer above. Number of elements in
+     * the array can be vary.
+     */
+    CFdbParcelableArray<CCar> mCars;
+ };
+
+Next step is to create client and server to transmit message between them.
+
+FDBus Server
+=================
+A FDBus server is able to:
+- handle request from multiple clients and reply to them
+- broadcast events to clients registering the events
+The following code shows how to create a server to process message from client as well as broad events to clients.
+
+.. code-block:: C++
+
+ /*
+  * a timer broadcasting now-playing information periodically. It is subclass of CMethodLoopTimer, another
+  * style of timer (subclass of CBaseLoopTimer) which is able to call member function of an object
+  * (here CMediaServer)
+  */
+ class CBroadcastTimer : public CMethodLoopTimer<CMediaServer> 
+ {
+ public:
+    CBroadcastTimer(CMediaServer *server);
+ };
+ /* 
+  *instantiate a timer: interval is 1500ms; cyclical; when timeout, call CMediaServer::broadcastElapseTime
+  */
+ CBroadcastTimer::CBroadcastTimer(CMediaServer *server)
+    : CMethodLoopTimer<CMediaServer>(1500, true, server, &CMediaServer::broadcastElapseTime)
+ {
+ }
+
+ class CMediaServer : public CBaseServer
+ {
+ public:
+    CMediaServer(const char *name, CBaseWorker *worker = 0)
+        : CBaseServer(name, worker)
+    {
+        mTimer = new CBroadcastTimer(this);
+        /*
+         * attach the timer to worker to run the timer callback at context of the thread
+         * 'false' means don't start the timer
+         */
+        mTimer->attach(&main_worker, false);
+    }
+
+    /* callback called by the timer to broad elapse time.*/
+    void broadcastElapseTime(CMethodLoopTimer<CMediaServer> *timer)
+    {
+        int8_t hour = 1;
+        int16_t minute = 2;
+        int32_t second = 3;
+        CFdbRawMsgBuilder builder;
+        builder.serializer() << hour << minute << second;
+        /*
+         * broadcast message to clients. NTF_ELAPSE_TIME is ID of the message to be
+         * broadcasted; "builder" contain message in wire format which will be sent
+         * to clients subscribed the message ID
+         */
+        broadcast(NTF_ELAPSE_TIME, builder);
+    }
+ protected:
+    /*
+     * This is a callback called once a client is connected with the server. "sid" is
+     * ID of the session between client and server. If multiple clients are connected,
+     * it can be used to uniquely identify a client; "is_first" being true means it is
+     * the first client connected; otherwise it is the client following the first one
+     */
+    void onOnline(FdbSessionId_t sid, bool is_first)
+    {
+        /*
+         * When the first client is connected, enable the time to call broadcastElapseTime()
+         * periodically
+         */
+        if (is_first) {
+            mTimer->enable();
+        }
+    }
+    /*
+     * This is the callback called when a client is disconnected. "sid" is ID of the
+     * session between client and server. If multiple clients are connected, it can be
+     * used to uniquely identify a client; "is_last" being true means this is the last
+     * client disconnected and no client is connected after that.
+    void onOffline(FdbSessionId_t sid, bool is_last)
+    {
+        if (is_last) {
+            mTimer->disable();
+        }
+    }
+    void onInvoke(CBaseJob::Ptr &msg_ref) {
+        auto *msg = castToMessage<CBaseMessage *>(msg_ref);
+        switch (msg->code())  {
+            case REQ_METADATA: {
+                CFdbParcelableArray<CPerson> persons;
+                CFdbProtoMsgParser parser(persons);
+                if (!msg->deserialize(parser)) {
+                    msg->status(msg_ref, NFdbBase::FDB_ST_MSG_DECODE_FAIL, "Fail to decode request!");
+                    return;
+                 }
+                 // Now "persons" is filled with array of CPerson objects from which data can be retrieved
+            }break;
+            case XXXXX:
+            break;
+        }
+    }
+    /* called when client call subscribe() to register message */
+    void onSubscribe(CBaseJob::Ptr &msg_ref)
+    {
+        auto *msg = castToMessage<CFdbMessage *>(msg_ref);
+        const CFdbMsgSubscribeItem *sub_item;
+        /* iterate all message id subscribed */
+        FDB_BEGIN_FOREACH_SIGNAL(msg, sub_item)
+        {
+        }
+    }
+ };
