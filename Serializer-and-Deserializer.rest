@@ -4,8 +4,9 @@ Serialization is the procedure of streamlizing data structure of specific progra
 
 Serialization and deserialization are tedious and error-pron tasks. The following style of code can be seen everywhere in Android:
 
-```
-/****************************** Serialization *************************************/
+.. code-block:: C++
+
+ /****************************** Serialization *************************************/
     virtual status_t enableDisable(int handle, bool enabled, nsecs_t samplingPeriodNs,
                                    nsecs_t maxBatchReportLatencyNs, int reservedFlags)
     {
@@ -20,11 +21,11 @@ Serialization and deserialization are tedious and error-pron tasks. The followin
         return reply.readInt32();
     }
 
-/****************************** Deserialization *************************************/
-status_t BnSensorEventConnection::onTransact(
+ /****************************** Deserialization *************************************/
+ status_t BnSensorEventConnection::onTransact(
     uint32_t code, const Parcel& data, Parcel* reply, uint32_t flags)
-{
-...
+ {
+ ...
         case ENABLE_DISABLE: {
             CHECK_INTERFACE(ISensorEventConnection, data, reply);
             int handle = data.readInt32();
@@ -37,8 +38,7 @@ status_t BnSensorEventConnection::onTransact(
             reply->writeInt32(result);
             return NO_ERROR;
         }
-}
-```
+ }
 
 First it takes many efforts to code then line by line if there are lots of members to be serialized. Complex data structure such as recursive structure or structure array worsen the case: you have to walk into each embedded structures or iterate through all structures to serialize the whole message. Second the procedure of serialization and deserialization should exactly match each other or fail might happen, including the order of readXXX/writeXXX and type of each member. Third it is not self-interpretation and not suitable for presentation or documentation. Finally the code is written in C++, not able to convert to other programming language automatically.
 
@@ -64,11 +64,13 @@ Array of scalar types is built up by CFdbParcelableArray<scalar_T>, which hold a
 Serialization of scalar types
 ..............................
 
-```
-#include <common_base/fdbus.h>
-/* fill up data1, data2, data3, ... */
-uint8_t *serialize_data(int32_t data1, uint16_t data2, const std::string &data3, const CFdbParcelableArray<int64_t> &data4, const CFdbParcelableArray<std::string> &data5, uint32_t *size)
-{
+.. code-block:: C++
+
+ #include <common_base/fdbus.h>
+ /* fill up data1, data2, data3, ... */
+ uint8_t *serialize_data(int32_t data1, uint16_t data2, const std::string &data3, const CFdbParcelableArray<int64_t> &data4, 
+ const CFdbParcelableArray<std::string> &data5, uint32_t *size)
+ {
     CFdbSimpleSerializer serializer;
     serializer << data1 << data2 << data3 << data4 << data5; // serialize all scalar types
     uint32_t data_size = serializer.bufferSize(); // get size of serialized data
@@ -76,31 +78,32 @@ uint8_t *serialize_data(int32_t data1, uint16_t data2, const std::string &data3,
     serializer.toBuffer(data, data_size); // copy serialized data to buffer
     *size = data_size;
     return data;
-}
-```
+ }
 
 Deserialization of scalar types
 ................................
 
-```
-#include <common_base/fdbus.h>
-bool deserialize_data(int32_t &data1, uint16_t data2, std::string &data3, CFdbParcelableArray<int64_t> &data4, CFdbParcelableArray<std::string> &data5, const uint8_t *buffer, uint32_t size)
-{
+.. code-block:: C++
+
+ #include <common_base/fdbus.h>
+ bool deserialize_data(int32_t &data1, uint16_t data2, std::string &data3, CFdbParcelableArray<int64_t> &data4, 
+ CFdbParcelableArray<std::string> &data5, const uint8_t *buffer, uint32_t size)
+ {
     CFdbSimpleDeserializer deserializer(buffer, size);
     deserializer >> data1 >> data2 >> data3 >> data4 >> data5; // deserialize all scalar types
     return deserializer.error(); // return status during deserialization
-}
-```
+ }
 
 Complex types
 --------------
 Data structure that can be serialized or deserialized is called parcelable structure. Complex type provides a mechanism to build up parcelable structure in a recursive way: a parcelable structure is composed of members of scalar, parcelable structure or array of both. It looks like you send a message with complex data structure at one side and reconstruct it at other side. Array of complex type can be defined with CFdbParcelableArray<complex_T>. Complex type should inherit from IFdbParcelable so that it can be accepted by serializer with "<<" or deserializer with ">>". The following example shows how to define a single complex type as well as an array of it:
 
-```
-#include <common_base/fdbus.h>
-class CCar : public IFdbParcelable
-{
-public:
+.. code-block:: C++
+
+ #include <common_base/fdbus.h>
+ class CCar : public IFdbParcelable
+ {
+ public:
     void serialize(CFdbSimpleSerializer &serializer) const
     {
         serializer << mBrand << mModel << mPrice;
@@ -109,14 +112,14 @@ public:
     {
         deserializer >> mBrand >> mModel >> mPrice
     }
-private:
+ private:
     std::string mBrand;
     std::string mModel;
     int32_t mPrice;
-};
-class CPerson : public IFdbParcelable
-{
-public:
+ };
+ class CPerson : public IFdbParcelable
+ {
+ public:
     void serialize(CFdbSimpleSerializer &serializer) const
     {
         serializer << mName << mAge << mCars << mAddress << mSalary;
@@ -125,21 +128,21 @@ public:
     {
         deserializer >> mName >> mAge >> mCars >> mAddress >> mSalary;
     }
-private:
+ private:
     std::string mName;
     uint8_t mAge;
     int32_t mSalary;
     std::string mAddress;
     CFdbParcelableArray<CCar> mCars;
-};
-```
+ };
+
 In the example above, two parcelable structures are defined: CCar which is able to serialize/deserialize three data members; CPerson which serialize/deserialize five members among which the mCars is an array of CCar. CCar behavior like other scalar types since it is subclass of IFdbParcelable. Of course you can further process CPerson in the same way:
 
-```
-CFdbParcelableArray<CPerson> mCustomers;
-serializer << mCustomers;
-deserializer >> mCustomers;
-```
+.. code-block:: C++
+
+ CFdbParcelableArray<CPerson> mCustomers;
+ serializer << mCustomers;
+ deserializer >> mCustomers;
 
 Message builder and parser
 ===========================
@@ -151,25 +154,27 @@ Build-in builder and parser
 -----------------------------
 The following is an example of method invoke using build-in builder:
 
-```
-class CMyClient : public CBaseClient
-{
-    // implementation of client
-};
+.. code-block:: C++
 
-CMyClient my_client;
-CPerson person;
-// fill data member of person with value to be sent
-...
-CFdbParcelableBuilder builder(person); // delegate the parcelable structure to builder
-my_client.invoke(MSG_CODE_PERSON_INFO, builder); // call method upon server
-```
+ class CMyClient : public CBaseClient
+ {
+    // implementation of client
+ };
+
+ CMyClient my_client;
+ CPerson person;
+ // fill data member of person with value to be sent
+ ...
+ CFdbParcelableBuilder builder(person); // delegate the parcelable structure to builder
+ my_client.invoke(MSG_CODE_PERSON_INFO, builder); // call method upon server
+
 The following is example of message handle using build-in parser:
 
-```
-class CMyServer : public CBaseServer
-{
-protected:
+.. code-block:: C++
+
+ class CMyServer : public CBaseServer
+ {
+ protected:
     void onInvoke(CBaseJob::Ptr &msg_ref)
     {
         CBaseMessage *msg = castToMessage<CBaseMessage *>(msg_ref);
@@ -183,8 +188,8 @@ protected:
             }break;
         }
     }
-};
-```
+ };
+
 Note that for the same message code (MSG_CODE_PERSON_INFO here), the same data type (CPerson here) should be used.
 
 Google protocol buffer
@@ -223,15 +228,16 @@ Builder and parser for protocol buffer
 ---------------------------------------
 The implementation of builder and parser for protocol buffer can be found at example/CFdbProtoMsgBuilder.h and example/CFdbProtoMsgBuilder.c. The following code show how to transmit protocol buffer data structure using FDBus:
 
-```
-/* serialization: */
-::N1::MyMsg msg;
-// fill msg with data to be send
-CFdbProtoMsgBuilder builder(msg); // refer to example/CFdbProtoMsgBuilder.[h|cpp]
-my_client.invoke(MSG_CODE_PERSON_INFO, builder); // serialize and call method upon server
+.. code-block:: C++
 
-/* deserialization: */
-::N1::MyMsg msg;
-CFdbProtoMsgParser parser(msg); // refer to example/CFdbProtoMsgBuilder.[h|cpp]
-msg->deserialize(parser); // deserialize it
-```
+ /* serialization: */
+ ::N1::MyMsg msg;
+ // fill msg with data to be send
+ CFdbProtoMsgBuilder builder(msg); // refer to example/CFdbProtoMsgBuilder.[h|cpp]
+ my_client.invoke(MSG_CODE_PERSON_INFO, builder); // serialize and call method upon server
+
+ /* deserialization: */
+ ::N1::MyMsg msg;
+ CFdbProtoMsgParser parser(msg); // refer to example/CFdbProtoMsgBuilder.[h|cpp]
+ msg->deserialize(parser); // deserialize it
+
