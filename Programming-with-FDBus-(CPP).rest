@@ -110,18 +110,18 @@ So far we are working within the boundary of process. Since data can be accessed
  public:
     /*
      * callback that should be implemented to encode data field into wire format. "serializer" is
-     * provided by FDBus supporting serialization of most scalar types, string type and IFdbParcelable
-     * type (subclass of IFdbParcelable)
+     * provided by FDBus supporting serialization of most scalar types, string type and
+     * IFdbParcelable type (subclass of IFdbParcelable)
      */
     void serialize(CFdbSimpleSerializer &serializer) const
     {
         serializer << mBrand << mModel << mPrice;
     }
     /*
-     * callback that should be implemented to decode wire format into data field. "deserializer" is provided
-     * by FDBus supporting deserialization of most scalar types, string type and IFdbParcelable type
-     * (subclass of IFdbParcelable). Note that the order of data field connected by ">>" should be the
-     * same as that specified in serializer() above
+     * callback that should be implemented to decode wire format into data field. "deserializer"
+     * is provided by FDBus supporting deserialization of most scalar types, string type and
+     * IFdbParcelable type (subclass of IFdbParcelable). Note that the order of data field
+     * connected by ">>" should be the same as that specified in serializer() above
      */
     void deserialize(CFdbSimpleDeserializer &deserializer)
     {
@@ -154,10 +154,10 @@ So far we are working within the boundary of process. Since data can be accessed
     std::string mAddress;
 
     /*
-     * This is a special case: it define an array of CCar objects. Template CFdbParcelableArray can be bound
-     *  with all supported types to define an array of data/message. Since CFdbParcelableArray is also
-     * subclass of IFdbParcelable, it can be accepted by serializer/deserializer above. Number of elements in
-     * the array can be vary.
+     * This is a special case: it define an array of CCar objects. Template CFdbParcelableArray
+     * can be bound with all supported types to define an array of data/message. Since
+     * CFdbParcelableArray is also subclass of IFdbParcelable, it can be accepted by
+     * serializer/deserializer above. Number of elements in the array can be vary.
      */
     CFdbParcelableArray<CCar> mCars;
  };
@@ -174,9 +174,9 @@ The following code shows how to create a server to process message from client a
 .. code-block:: C++
 
  /*
-  * a timer broadcasting now-playing information periodically. It is subclass of CMethodLoopTimer, another
-  * style of timer (subclass of CBaseLoopTimer) which is able to call member function of an object
-  * (here CMediaServer)
+  * a timer broadcasting now-playing information periodically. It is subclass of
+  * CMethodLoopTimer, another style of timer (subclass of CBaseLoopTimer) which is
+  * able to call member function of an object (here CMediaServer)
   */
  class CBroadcastTimer : public CMethodLoopTimer<CMediaServer> 
  {
@@ -184,7 +184,8 @@ The following code shows how to create a server to process message from client a
     CBroadcastTimer(CMediaServer *server);
  };
  /* 
-  *instantiate a timer: interval is 1500ms; cyclical; when timeout, call CMediaServer::broadcastElapseTime
+  * instantiate a timer: interval is 1500ms; cyclical; when timeout, call
+  * CMediaServer::broadcastElapseTime
   */
  CBroadcastTimer::CBroadcastTimer(CMediaServer *server)
     : CMethodLoopTimer<CMediaServer>(1500, true, server, &CMediaServer::broadcastElapseTime)
@@ -265,7 +266,17 @@ The following code shows how to create a server to process message from client a
                     msg->status(msg_ref, NFdbBase::FDB_ST_MSG_DECODE_FAIL, "Fail to decode request!");
                     return;
                  }
-                 // Now "persons" is filled with array of CPerson objects from which data can be retrieved
+                 /*
+                  * Now "persons" is filled with array of CPerson objects from which data can
+                  * be retrieved
+                  */
+                  ...
+                  CFdbParcelableArray<int> reply_data;
+                  // fill reply_data with reply data
+                  ...
+                  CFdbSimpleBuilder builder(reply_data);
+                  // send data back to the client initiate the request
+                  msg->reply(builder);
             }break;
             case XXXXX:
             break;
@@ -288,16 +299,23 @@ The following code shows how to create a server to process message from client a
             {
                 filter = sub_item->filter().c_str();
             }
-            // fill with initial value of the event represented by "event_code"
-            ...
-            /*
-             * Now send initial value or status of the event to client. Note that the broadcast()
-             * is provided by CFdbMessage，not the one called by broadcastElapseTime(). It only
-             * broadcast events to the client initiate the subscription and other clients are not
-             * affected.
-             * This is a rule of thumb: sending initial value upon subscription.
-             */
-            msg->broadcast(builder);
+            switch (event_code) {
+                case NTF_ELAPSE_TIME: {
+                    // fill with initial value of the event represented by "event_code"
+                    ...
+                    /*
+                     * Now send initial value or status of the event to client. Note
+                     * that the broadcast() is provided by CFdbMessage，not the one 
+                     * called by broadcastElapseTime(). It only broadcast events to
+                     * the client initiate the subscription and other clients are not
+                     * affected.
+                     * Note that This is a rule of thumb: sending initial value upon
+                     * subscription.
+                     */
+                     msg->broadcast(builder);
+                }
+            
+
         }
     }
  };
@@ -309,16 +327,18 @@ The following code shows how to create a server to process message from client a
     static CBaseWorker main_worker;
     main_worker.start();
     /*
-     * Create FDBus server: "my_media_server" is for debug purpose and can be any descriptive string;
-     * "main_worker" is the worker where callbacks of the server (e.g., the onXXX() functions) run. If
-     * not given, the callbacks are running at context thread.
+     * Create FDBus server: "my_media_server" is for debug purpose and can be any
+     * descriptive string; "main_worker" is the worker where callbacks of the server
+     * (e.g., the onXXX() functions) run. If not given, the callbacks are running at
+     * context thread.
      */
     CMediaServer media_server("my_media_server", &main_worker);
     /*
-     * Bind a service name. It will register the name "media_server" to name server, obtain address from
-     * server and bind to the address. The name should be unique for the same host or fail. But in
-     * multi-host case, the name can be the same if the servers run at different host.
-     * after binding, the server is ready to accept request from clients.
+     * Bind a service name. It will register the name "media_server" to name server,
+     * obtain address from server and bind to the address. The name should be unique
+     * for the same host or fail. But in multi-host case, the name can be the same if
+     * the servers run at different host. after binding, the server is ready to accept
+     * request from clients.
      */
     server->bind("svc://media_server");
 
@@ -343,7 +363,10 @@ The following code shows how to create a client to initiate method call upon a s
     CInvokeTimer(CMediaClient *client);
  };
 
- /* instantiate a timer: interval is 1000ms; cyclically; when timeout, call CMediaClient::callServer() */
+ /*
+  * instantiate a timer: interval is 1000ms; cyclically; when timeout, call
+  * CMediaClient::callServer()
+  */
  CInvokeTimer::CInvokeTimer(CMediaClient *client)
      : CMethodLoopTimer<CMediaClient>(1000, true, client, &CMediaClient::callServer)
  {}
@@ -366,15 +389,19 @@ The following code shows how to create a client to initiate method call upon a s
         ...
         CFdbSimpleMsgBuilder builder(persons);
         /*
-         * invoke method call to server asynchronously. It returns immediately without blocking.
-         * Reply from server will be received from onReply(). "REQ_METADATA" is ID of the method.
-         * Note that there are a variety of invoke() for different use cases, including
-         * synchronous invoke, invoke with user data that can be retrieved from onReply()...
+         * invoke method call to server asynchronously. It returns immediately without
+         * blocking. Reply from server will be received from onReply(). "REQ_METADATA"
+         * is ID of the method. Note that there are a variety of invoke() for different
+         * use cases, including synchronous invoke, invoke with user data that can be
+         * retrieved from onReply(), ...
          */
         invoke(REQ_METADATA, builder);
     }
  protected:
-    /* called when connected to the server */
+    /*
+     * callback called when connected to the server. This means client and server can
+     * start talking with each other.
+     */
     void onOnline(FdbSessionId_t sid, bool is_first)
     {
         // since a client can only connect to one server, "is_first" will always be true.
@@ -393,7 +420,10 @@ The following code shows how to create a client to initiate method call upon a s
             subscribe(subscribe_list);
         }
     }
-    /* called when disconnected from server */
+    /* 
+     * callback called when disconnected from server for some reason, such as
+     * shutdown of server, something error during data transfer...
+     */
     void onOffline(FdbSessionId_t sid, bool is_last)
     {
         // since a client can only connect to one server, "is_last" will always be true.
@@ -401,19 +431,42 @@ The following code shows how to create a client to initiate method call upon a s
             mTimer->disable(); /* disable the timer */
         }
     }
-    /* called when events broadcasted by the server is received */
+    /* callback called when events broadcasted by the server is received */
     void onBroadcast(CBaseJob::Ptr &msg_ref)
     {
         auto *msg = castToMessage<CBaseMessage *>(msg_ref);
         switch (msg->code()) {
             case NTF_ELAPSE_TIME: {
+                int8_t hour;
+                int16_t minute;
+                int32_t second;
+                // initialize deserializer from received data in wire format
+                CFdbSimpleDeserializer deserializer(msg->getPayloadBuffer(),
+                                                    msg->getPayloadSize());
+                /*
+                 * deserialize into data structure. Now we can process the
+                 * received data
+                 */
+                deserializer() >> hour >> minute >> second;
             }
         }
     }
-    /* called when client call asynchronous version of invoke() and reply() is called at server */
+    /*
+     * called when client call asynchronous version of invoke() and reply() is called
+     * at server
+     */
     void onReply(CBaseJob::Ptr &msg_ref)
     {
         auto *msg = castToMessage<CBaseMessage *>(msg_ref);
+        switch (msg->code()) {
+            case REQ_METADATA: {
+                CFdbParcelableArray<int> reply_data;
+                CFdbSimpleParser parser(reply_data);
+                if (msg->deserialize(parser)) {
+                    // now "reply_data" is filled with reply data. Process it.
+                }
+            } break;
+        }
     }
     int main(int argc, char **argv)
     {
