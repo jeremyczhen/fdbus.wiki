@@ -289,19 +289,134 @@ The following code shows how to create a server to process message from client a
                 filter = sub_item->filter().c_str();
             }
             // fill with initial value of the event represented by "event_code"
+            ...
+            /*
+             * Now send initial value or status of the event to client. Note that the broadcast()
+             * is provided by CFdbMessage，not the one called by broadcastElapseTime(). It only
+             * broadcast events to the client initiate the subscription and other clients are not
+             * affected.
+             * This is a rule of thumb: sending initial value upon subscription.
+             */
             msg->broadcast(builder);
         }
     }
  };
  int main(int argc, char **argv)
  {
+    // Start FDBus context thread, which is required before all FDBus access
     FDB_CONTEXT->start();
+
     static CBaseWorker main_worker;
     main_worker.start();
+    /*
+     * Create FDBus server: "my_media_server" is for debug purpose and can be any descriptive string;
+     * "main_worker" is the worker where callbacks of the server (e.g., the onXXX() functions) run. If
+     * not given, the callbacks are running at context thread.
+     */
     CMediaServer media_server("my_media_server", &main_worker);
+    /*
+     * Bind a service name. It will register the name "media_server" to name server, obtain address from
+     * server and bind to the address. The name should be unique for the same host or fail. But in
+     * multi-host case, the name can be the same if the servers run at different host.
+     * after binding, the server is ready to accept request from clients.
+     */
     server->bind("svc://media_server");
+
     /* convert main thread into worker */
     CBaseWorker background_worker;
     background_worker.start(FDB_WORKER_EXE_IN_PLACE);
- }
+ };
 
+FDBus Client
+==============
+A FDBus client is able to:
+- initiate method call (request) upon the connected server and obtain return data (reply)
+- subscribe events and monitor on publish of the events
+The following code shows how to create a client to initiate method call upon a server and monitor on subscribed events.
+
+.. code-block:: C++
+
+ /* a timer sending request to server periodically */
+ class CInvokeTimer : public CMethodLoopTimer<CMediaClient>
+ {
+ public:
+    CInvokeTimer(CMediaClient *client);
+ };
+
+ /* instantiate a timer: interval is 1000ms; cyclically; when timeout, call CMediaClient::callServer() */
+ CInvokeTimer::CInvokeTimer(CMediaClient *client)
+     : CMethodLoopTimer<CMediaClient>(1000, true, client, &CMediaClient::callServer)
+ {}
+
+ class CMediaClient : public CBaseClient
+ {
+ public:
+    CMediaClient(const char *name, CBaseWorker *worker = 0)
+        : CBaseClient(name, worker)
+    {
+        /* create the timer, attach to a worker thread, but do not start it */
+        mTimer = new CInvokeTimer(this);
+        mTimer->attach(&main_worker, false);
+    }
+    /* called periodically in timer to get song information */
+    void callServer(CMethodLoopTimer<CMediaClient> *timer)
+    {
+        CFdbParcelableArray<CPerson> persons;
+        /* fill "persons" with data to be sent to server */
+        ...
+        CFdbSimpleMsgBuilder builder(persons);
+        /*
+         * invoke method call to server asynchronously. It returns immediately without blocking.
+         * Reply from server will be received from onReply(). "REQ_METADATA" is ID of the method.
+         * Note that there are a variety of invoke() for different use cases, including
+         * synchronous invoke, invoke with user data that can be retrieved from onReply()...
+         */
+        invoke(REQ_METADATA, builder);
+    }
+ protected:
+    /* called when connected to the server */
+    void onOnline(FdbSessionId_t sid, bool is_first)
+    {
+        // since a client can only connect to one server, "is_first" will always be true.
+        if (is_first) {
+            mTimer->enable(); /* enable timer to invoke the server periodically */
+
+            /*
+             * subscribe events when connects to server. This is to make sure the events
+             * can be subscribed successfully.
+             * This is a rule of thumb: subscribe events on onOnline()!
+             */
+            CFdbMsgSubscribeList subscribe_list;
+            // add events to be subscribed by calling addNotifyItem() again and again.
+            addNotifyItem(subscribe_list, NTF_ELAPSE_TIME);
+            /* subscribe the events, leading to onSubscribe() being called at server */
+            subscribe(subscribe_list);
+        }
+    }
+    /* called when disconnected from server */
+    void onOffline(FdbSessionId_t sid, bool is_last)
+    {
+        // since a client can only connect to one server, "is_last" will always be true.
+        if (is_last) {
+            mTimer->disable(); /* disable the timer */
+        }
+    }
+    /* called when events broadcasted by the server is received */
+    void onBroadcast(CBaseJob::Ptr &msg_ref)
+    {
+        auto *msg = castToMessage<CBaseMessage *>(msg_ref);
+        switch (msg->code()) {
+            case NTF_ELAPSE_TIME: {
+            }
+        }
+    }
+    /* called when client call asynchronous version of invoke() and reply() is called at server */
+    void onReply(CBaseJob::Ptr &msg_ref)
+    {
+        auto *msg = castToMessage<CBaseMessage *>(msg_ref);
+    }
+    int main(int argc, char **argv)
+    {
+        
+    }
+ };
