@@ -1,6 +1,6 @@
 Job, Worker and Timer
 =======================
-By definition, worker is a thread running an event loop; job is executable object for worker triggerred manually; timer is executable object for worker triggered by certain duration of time. The following code show how to implement multi-thread and inter-thread communication with them.
+By definition, worker is a thread running an event loop; job is executable object for worker triggered manually; timer is executable object for worker triggered by certain duration of time. The following code show how to implement multi-thread and inter-thread communication with them.
 
 .. code-block:: C++
 
@@ -97,9 +97,9 @@ By definition, worker is a thread running an event loop; job is executable objec
     background_worker.start(FDB_WORKER_EXE_IN_PLACE);
  }
 
-Message Definition
+IPC Message Definition
 =======================
-So far we are working within the boundary of process. Since data can be accessed directly inside a process, it can be carried by job from one thread to another. In the case of multi-process, message has to be convertted into wire format when sending and recovered to message when receiving. FDBus has its own wire formatter but other format such as protocol buffer or jSON can also be used. The following is a definition of message using FDBus build-in formatter.
+So far we are working within the boundary of process. Since data can be accessed directly inside a process, it can be carried by job from one thread to another. In the case of multi-process, message has to be converted into wire format when sending and recovered to message when receiving. For this purpose FDBus defines its own wire formatter but other format such as protocol buffer or jSON can also be used. The following is a definition of IPC message using FDBus build-in formatter.
 
 .. code-block:: C++
 
@@ -199,7 +199,7 @@ The following code shows how to create a server to process message from client a
     {
         mTimer = new CBroadcastTimer(this);
         /*
-         * attach the timer to worker to run the timer callback at context of the thread
+         * attach the timer with a worker to run the timer callback at context of the thread
          * 'false' means don't start the timer
          */
         mTimer->attach(&main_worker, false);
@@ -222,7 +222,7 @@ The following code shows how to create a server to process message from client a
     }
  protected:
     /*
-     * This is a callback called once a client is connected with the server. "sid" is
+     * This is a callback invoked once a client is connected with the server. "sid" is
      * ID of the session between client and server. If multiple clients are connected,
      * it can be used to uniquely identify a client; "is_first" being true means it is
      * the first client connected; otherwise it is the client following the first one
@@ -238,20 +238,27 @@ The following code shows how to create a server to process message from client a
         }
     }
     /*
-     * This is the callback called when a client is disconnected. "sid" is ID of the
+     * This is the callback invoked when a client is disconnected. "sid" is ID of the
      * session between client and server. If multiple clients are connected, it can be
      * used to uniquely identify a client; "is_last" being true means this is the last
      * client disconnected and no client is connected after that.
     void onOffline(FdbSessionId_t sid, bool is_last)
     {
+        // if the last client is disconnected, no need to broadcast events any more
         if (is_last) {
             mTimer->disable();
         }
     }
+    /*
+     * This is the callback invoked when a client makes method call.
+     * "msg_ref": reference to the message received
+     */
     void onInvoke(CBaseJob::Ptr &msg_ref) {
         auto *msg = castToMessage<CBaseMessage *>(msg_ref);
+        // msg->code() retrieve the message code sent by client
         switch (msg->code())  {
             case REQ_METADATA: {
+                // decode the message into CPerson from wire format
                 CFdbParcelableArray<CPerson> persons;
                 CFdbProtoMsgParser parser(persons);
                 if (!msg->deserialize(parser)) {
@@ -264,14 +271,37 @@ The following code shows how to create a server to process message from client a
             break;
         }
     }
-    /* called when client call subscribe() to register message */
+    /*
+     * called when client call subscribe() to subscribe events. The reason why should server
+     * react to the subscription is to send initial value of event to the client after
+     * successfully subscribe the event, eliminating the need for an extra "get" method call.
     void onSubscribe(CBaseJob::Ptr &msg_ref)
     {
         auto *msg = castToMessage<CFdbMessage *>(msg_ref);
         const CFdbMsgSubscribeItem *sub_item;
-        /* iterate all message id subscribed */
+        /* iterate all event id and feedback one by one */
         FDB_BEGIN_FOREACH_SIGNAL(msg, sub_item)
         {
+            FdbMsgCode_t event_code = sub_item->msg_code();
+            const char *filter = "";
+            if (sub_item->has_filter())
+            {
+                filter = sub_item->filter().c_str();
+            }
+            // fill with initial value of the event represented by "event_code"
+            msg->broadcast(builder);
         }
     }
  };
+ int main(int argc, char **argv)
+ {
+    FDB_CONTEXT->start();
+    static CBaseWorker main_worker;
+    main_worker.start();
+    CMediaServer media_server("my_media_server", &main_worker);
+    server->bind("svc://media_server");
+    /* convert main thread into worker */
+    CBaseWorker background_worker;
+    background_worker.start(FDB_WORKER_EXE_IN_PLACE);
+ }
+
