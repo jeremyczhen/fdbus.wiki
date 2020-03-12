@@ -173,6 +173,8 @@ The following code shows how to create a server to process message from client a
 
 .. code-block:: C++
 
+ #include <common_base/fdbus.h>
+ static CBaseWorker main_worker;
  /*
   * a timer broadcasting now-playing information periodically. It is subclass of
   * CMethodLoopTimer, another style of timer (subclass of CBaseLoopTimer) which is
@@ -323,16 +325,14 @@ The following code shows how to create a server to process message from client a
  {
     // Start FDBus context thread, which is required before all FDBus access
     FDB_CONTEXT->start();
-
-    static CBaseWorker main_worker;
-    main_worker.start();
+    main_worker.start(); // Start the worker thread
     /*
-     * Create FDBus server: "my_media_server" is for debug purpose and can be any
+     * Create FDBus server: "my_media_server" is for demo purpose and can be any
      * descriptive string; "main_worker" is the worker where callbacks of the server
      * (e.g., the onXXX() functions) run. If not given, the callbacks are running at
-     * context thread.
+     * FDBus context thread (FDB_CONTEXT).
      */
-    CMediaServer media_server("my_media_server", &main_worker);
+    CMediaServer server("my_media_server", &main_worker);
     /*
      * Bind a service name. It will register the name "media_server" to name server,
      * obtain address from server and bind to the address. The name should be unique
@@ -340,7 +340,7 @@ The following code shows how to create a server to process message from client a
      * the servers run at different host. after binding, the server is ready to accept
      * request from clients.
      */
-    server->bind("svc://media_server");
+    server.bind("svc://media_server");
 
     /* convert main thread into worker */
     CBaseWorker background_worker;
@@ -356,6 +356,7 @@ The following code shows how to create a client to initiate method call upon a s
 
 .. code-block:: C++
 
+ static CBaseWorker main_worker;
  /* a timer sending request to server periodically */
  class CInvokeTimer : public CMethodLoopTimer<CMediaClient>
  {
@@ -468,8 +469,22 @@ The following code shows how to create a client to initiate method call upon a s
             } break;
         }
     }
-    int main(int argc, char **argv)
-    {
-        
-    }
  };
+ int main(int argc, char **argv)
+ {
+    // Start FDBus context thread, which is required before all FDBus access
+    FDB_CONTEXT->start();
+    main_worker.start(); // start the worker thread
+    /*
+     * Create FDBus client: "my_media_client" is for demo purpose and can be any
+     * descriptive string; "main_worker" is the worker where callbacks of the client
+     * (e.g., the onXXX() functions) run. If not given, the callbacks are running at
+     * FDBus context thread (FDB_CONTEXT).
+     */
+     CMediaClient client("my_media_client", &main_worker);
+     client.connect("svc://media_client");
+
+     /* convert main thread into worker */
+     CBaseWorker background_worker;
+     background_worker.start(FDB_WORKER_EXE_IN_PLACE);
+ }
