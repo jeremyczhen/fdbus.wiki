@@ -1,0 +1,332 @@
+FDBus is accessable through Java via JNI. The Java version support the following features:
+
+- Client and Server
+- Build-in serializer/deserializer
+In brief, it can be regarded as a IPC solution but doesn't support job, worker, timer and watch. Other wire format such as protocol buffer, jSON can be used in addition to the build-in one.
+
+In the follow sections an example will be given on how to write FDBus client/server with Java. Once launched, they can communicate with their C++ counterparts demonstrated in `Programming with FDBus (CPP) <https://github.com/jeremyczhen/fdbus/wiki/Programming-with-FDBus-(CPP)>`_.
+
+IPC Message Definition
+========================
+The following code show how to define IPC message with build-in serializer/deserializer:
+
+*<jni/test/CPerson.java>*
+
+.. code-block:: Java
+
+ package ipc.fdbus.Example;
+ import ipc.fdbus.FdbusParcelable;
+ import ipc.fdbus.FdbusSerializer;
+ import ipc.fdbus.FdbusDeserializer;
+
+ /*
+  * Define message that can be exchanged via FDBus. It should implement interface
+  * "FdbusParcelable".
+  */
+ public class CPerson implements FdbusParcelable
+ {
+    // Define embedded message, similar to CPerson.
+    public static class CCar implements FdbusParcelable
+    {
+        /*
+         * Interface should be implemented to serialize data member into
+         * wire format. "serializer" is the build-in serializer supporting
+         * data types the same as its C++ counterpart. For more details
+         * please refers to jni/src/java/ipc/fdbus/FdbusSerializer.java
+         */
+        public void serialize(FdbusSerializer serializer)
+        {
+            serializer.inS(mBrand);
+            serializer.inS(mModel);
+            serializer.in32(mPrice);
+        }
+        /*
+         * Interface should be implemented to deserialize wire format into
+         * data structure. "deserializer" is the build-in deserializer
+         * supporting data types the same as its C++ counterpart. For more
+         * details please refers to jni/src/java/ipc/fdbus/FdbusDeserializer.java
+         */
+        public void deserialize(FdbusDeserializer deserializer)
+        {
+            mBrand = deserializer.outS();
+            mModel = deserializer.outS();
+            mPrice = deserializer.out32();
+        }
+        
+        public String mBrand;
+        public String mModel;
+        public int mPrice;
+    }
+    // interface of CPerson for serialization
+    public void serialize(FdbusSerializer serializer)
+    {
+        serializer.inS(mName);
+        serializer.in8(mAge);
+        serializer.in(mCars);
+        serializer.inS(mAddress);
+        serializer.in32(mSalary);
+    }
+    // interface of CPerson for deserialization
+    public void deserialize(FdbusDeserializer deserializer)
+    {
+        mName = deserializer.outS();
+        mAge = deserializer.out8();
+
+        /*
+         * To deserialize array of object, take the following way.
+         * deserializer.arrayLength() retrieve length of array from byte stream;
+         * CCar.class is used to instantiate objects in array
+         */
+        mCars = deserializer.out(new CCar[deserializer.arrayLength()], CCar.class);
+        mAddress = deserializer.outS();
+        mSalary = deserializer.out32();
+    }
+    
+    public String mName;
+    public int mAge;
+    public int mSalary;
+    public String mAddress;
+    public CCar[] mCars; // Array of object
+ }
+
+FDBus Server
+==============
+*<jni/test/MediaServer.java>*
+
+.. code-block:: Java
+
+ import ipc.fdbus.FdbusServer;
+ import ipc.fdbus.FdbusServerListener;
+ import ipc.fdbus.SubscribeItem;
+ import ipc.fdbus.Fdbus;
+ import ipc.fdbus.FdbusMessage;
+ import ipc.fdbus.NFdbExample; // created from protobuf idl
+ import ipc.fdbus.Example.MyFdbusMessageEncoder;
+ import java.util.ArrayList;
+ import java.util.Timer;
+ import java.util.TimerTask;
+ import ipc.fdbus.Example.CPerson;
+ import ipc.fdbus.FdbusSerializer;
+
+ public class MediaServer
+ {
+    /*
+     * definition of a server. It extends TtimerTask to broadcast events to
+     * clients periodically; it implements FdbusServerListener to process
+     * request from clients.
+     */
+    private class FdbusMediaServer extends TimerTask implements FdbusServerListener
+    {
+        int mElapseTime;
+    
+        private FdbusServer mServer;
+        
+        public FdbusMediaServer(String name)
+        {
+            /*
+             * instantiate the FDBus server for IPC transaction. "name" can
+             * be any string for debug purpose.
+             */
+            mServer = new FdbusServer(name);
+            mElapseTime = 0;
+        }
+
+        public FdbusServer server()
+        {
+            return mServer;
+        }
+        /*
+         * implementation of interface function in FdbusServerListener. It is
+         * called when a client is connected. 'sid' uniquely identify session
+         * between server and the client; 'is_first' being true means it is
+         * the first connected client.
+         */
+        public void onOnline(int sid, boolean is_first)
+        {
+            System.out.println(mServer.endpointName() + ": onOnline is received: " + is_first);
+        }
+        /*
+         * implementation of interface function in FdbusServerListener. It is
+         * called when a client is disconnected. 'sid' uniquely identify session
+         * between server and the client; 'is_last' being true means it is
+         * the last connected client.
+         */
+        public void onOffline(int sid, boolean is_last)
+        {
+            System.out.println(mServer.endpointName() + ": onOffline is received: " + is_last);
+        }
+
+        /*
+         * implementation of interface function in FdbusServerListener. it is
+         * called when a client invoke a method call.
+         */
+        public void onInvoke(FdbusMessage msg)
+        {
+            switch (msg.code())
+            {
+                case NFdbExample.FdbMediaSvcMsgId.REQ_METADATA_VALUE:
+                {
+                    /*
+                     * This is an example of processing incoming data in protocol buffer
+                     * format. NFdbExample is created with protoc of protobuf. msg.byteArray()
+                     * contains raw data received
+                     */
+                    try {
+                        NFdbExample.SongId song_id = NFdbExample.SongId.parseFrom(msg.byteArray());
+                        System.out.println(mServer.endpointName() + 
+                                    ": onInvoke: metadata request is received. song id: " + song_id.getId());
+                    } catch (Exception e) {
+                        System.out.println(e);
+                    }
+                    
+                    NFdbExample.NowPlayingDetails.Builder builder = NFdbExample.NowPlayingDetails.newBuilder();
+                    builder.setArtist("Artist from Java");
+                    builder.setAlbum("Album from Java");
+                    builder.setGenre("Genre from Java");
+                    builder.setTitle("Title from Java");
+                    builder.setFileName("Filename from Java");
+                    builder.setElapseTime(mElapseTime++);
+                    NFdbExample.NowPlayingDetails now_playing = builder.build();
+                    msg.reply(now_playing);
+                }
+                break;
+                case NFdbExample.FdbMediaSvcMsgId.REQ_RAWDATA_VALUE:
+                {
+                    // this is an example of build-in serializer/deserializer.
+                    CPerson[] persons = new CPerson[2];
+                    // fill "persons" with data to send
+                    ...
+                    /*
+                     * serialize into wire format and send out. msg.reply()
+                     * send the dat in wire format returned by 
+                     * serializer.getBuffer() to the client making the method call.
+                     */
+                    FdbusSerializer serializer = new FdbusSerializer();
+                    serializer.in(persons);
+                    msg.reply(serializer.getBuffer());
+                }
+                break;
+                default:
+                break;
+            }
+        }
+        /*
+         * implementation of interface function in FdbusServerListener. it is
+         * called when a client subscribe a list of events. The purpose of the
+         * callback is giving a chance for the server to send initial value of
+         * the events to the requesting client.
+         */
+        public void onSubscribe(FdbusMessage msg, ArrayList<SubscribeItem> sub_list)
+        {
+            System.out.println(mServer.endpointName() + ": onsubscribe: size is: " + sub_list.size());
+            // iterate through all the events subscribed by client
+            for (int i = 0; i < sub_list.size(); ++i)
+            {
+                SubscribeItem item = sub_list.get(i);
+                System.out.println(mServer.endpointName() + 
+                            ": onSubscribe: code: " + item.code() + ", topic: " + item.topic());
+                // handle events case by case
+                switch (item.code())
+                {
+                    case NFdbExample.FdbMediaSvcMsgId.NTF_ELAPSE_TIME_VALUE:
+                    {
+                        // the following is an example of serialization with protobuf.
+                        if (item.topic().equals("my_filter"))
+                        {
+                            NFdbExample.ElapseTime.Builder builder = NFdbExample.ElapseTime.newBuilder();
+                            builder.setHour(0);
+                            builder.setMinute(0);
+                            builder.setSecond(0);
+                            NFdbExample.ElapseTime et = builder.build();
+                            /*
+                             * broad value to the requesting client instead of all
+                             * clients subscribed the event. This is to ensure
+                             * only the requesting client is affected.
+                             */
+                            msg.broadcast(item.code(), item.topic(), et);
+                        }
+                        else if (item.topic().equals("raw_buffer"))
+                        {
+                            System.out.println(mServer.endpointName() + ": subscribe of raw data is received.");
+                        }
+                    }
+                    break;
+                    case NFdbExample.FdbMediaSvcMsgId.NTF_MANUAL_UPDATE_VALUE:
+                    break;
+                    default:
+                    break;
+                }
+            }
+        }
+        /*
+         * This is the callback called when timer expires. It broadcast
+         * current time to clients subscribed the event.
+         */
+        public void run()
+        {
+            // An example of serialization with protobuf.
+            NFdbExample.ElapseTime.Builder builder = NFdbExample.ElapseTime.newBuilder();
+            builder.setHour(0);
+            builder.setMinute(0);
+            builder.setSecond(mElapseTime++);
+            NFdbExample.ElapseTime et = builder.build();
+            /*
+             * unlike FdbusMessage.broadcast(), FdbusServer.broadcast() is
+             * real 'broadcast': all clients subscribed the event with 
+             * the same topic can obtain the event.
+            mServer.broadcast(NFdbExample.FdbMediaSvcMsgId.NTF_ELAPSE_TIME_VALUE, "my_filter", et);
+        }
+    }
+
+    Timer mTimer;
+    public void startBroadcast(TimerTask tt)
+    {
+        mTimer = new Timer();
+        mTimer.schedule(tt, 400, 400);
+    }
+    // create an instance of media server.
+    private FdbusMediaServer createServer(String name)
+    {
+        FdbusMediaServer svr = new FdbusMediaServer(name);
+        /*
+         * set instance of FdbusMediaServer as listener of FDBus server
+         * because it implements FdbusServerListener
+        svr.server().setListener(svr);
+        return svr;
+    }
+
+    public static void main(String[] args)
+    {
+        /*
+         * initialize FDBus. It should be called before another access
+         * to FDBus. MyFdbusMessageEncoder is used to support customerized
+         * serializer. refer to jni/test/MyFdbusMessageEncoder.java for details
+        Fdbus fdbus = new Fdbus(new MyFdbusMessageEncoder());
+        MediaServer svr = new MediaServer();
+
+        ArrayList<FdbusMediaServer> servers = new ArrayList<FdbusMediaServer>();
+        // create servers according to the command line arguments
+        for (String arg : args)
+        {
+            /*
+             * each argument specify name of the server and is bound by the
+             * server with "svc://server_name". It register a name in name
+             * server, obtain and bind to protocol-specific addresses
+             * allocated by name server.
+             */
+            FdbusMediaServer server = svr.createServer(arg + "_server");
+            server.server().bind("svc://" + arg);
+            svr.startBroadcast(server); // start broadcasting events
+            
+            servers.add(server);
+        }
+        
+        try{Thread.sleep(500000);}catch(InterruptedException e){System.out.println(e);}
+        //Thread.sleep(5000000);
+    }
+ }
+
+FDBus Client
+==============
+*<jni/test/MediaClient.java>*
+
