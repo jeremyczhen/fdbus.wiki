@@ -2,6 +2,9 @@ Job, Worker and Timer
 =======================
 By definition, worker is a thread running an event loop; job is executable object for worker triggered manually; timer is executable object for worker triggered by certain duration of time. The following code show how to implement multi-thread and inter-thread communication with them.
 
+
+*<example/job_test.cpp>*
+
 .. code-block:: C++
 
  #include <common_base/fdbus.h>
@@ -101,6 +104,8 @@ IPC Message Definition
 =======================
 So far we are working within the boundary of process. Since data can be accessed directly inside a process, it can be carried by job from one thread to another. In the case of multi-process, message has to be converted into wire format when sending and recovered to message when receiving. For this purpose FDBus defines its own wire formatter but other format such as protocol buffer or jSON can also be used. The following is a definition of IPC message using FDBus build-in formatter.
 
+*<example/CFdbIfPerson.cpp>*
+
 .. code-block:: C++
 
  #include <common_base/fdbus.h>
@@ -170,6 +175,8 @@ A FDBus server is able to:
 - handle request from multiple clients and reply to them
 - broadcast events to clients registering the events
 The following code shows how to create a server to process message from client as well as broad events to clients.
+
+*<example/fdb_test_server.cpp>*
 
 .. code-block:: C++
 
@@ -353,6 +360,8 @@ A FDBus client is able to:
 - initiate method call (request) upon the connected server and obtain return data (reply)
 - subscribe events and monitor on publish of the events
 The following code shows how to create a client to initiate method call upon a server and monitor on subscribed events.
+
+*<example/fdb_test_client.cpp>*
 
 .. code-block:: C++
 
