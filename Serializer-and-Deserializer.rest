@@ -1,8 +1,8 @@
 Introduction
 ============
-Serialization is the procedure of streamlizing data structure of specific programming language for transportation via wire or storage in disk. Deserialization is the reverse of serialization: it accepts streams from wire or disk and recover it as data structure of specific programming language.
+Serialization is the procedure of streamlizing data structure of specific programming language to wire format for transmission or storage. Deserialization is the reverse of serialization: it accepts streams from wire or disk and recover it to be data structure of specific programming language.
 
-Serialization and deserialization are tedious and error-pron tasks. The following style of code can be seen everywhere in Android:
+Serialization and deserialization are tedious and error-pron procedure. The following style of code can be seen everywhere in Android:
 
 .. code-block:: C++
 
@@ -40,15 +40,15 @@ Serialization and deserialization are tedious and error-pron tasks. The followin
         }
  }
 
-First it takes many efforts to code then line by line if there are lots of members to be serialized. Complex data structure such as recursive structure or structure array worsen the case: you have to walk into each embedded structures or iterate through all structures to serialize the whole message. Second the procedure of serialization and deserialization should exactly match each other or fail might happen, including the order of readXXX/writeXXX and type of each member. Third it is not self-interpretation and not suitable for presentation or documentation. Finally the code is written in C++, not able to convert to other programming language automatically.
+Firstly it takes huge efforts to code line by line if there are lots of members to be processed. Complex data structure such as recursive structure or array of structure worsen the case: you have to walk into each embedded structures or iterate through all structures to serialize the whole message. Secondly the procedure of serialization and deserialization should exactly match each other, including the order of readXXX/writeXXX upon members and type of each member. Thirdly it is not self-interpretation and not convenient for presentation or documentation. Finally the code is written in C++, not able to convert to other programming language automatically.
 
-As a result IDL (Interface Description Language) is introduced which uses a descriptive format to define interface spec and generate source code for multiple programming language (called language binding), alleviating programmers from boring serdes (serialization/deserialization) coding. An example is AIDL, which is used by Android to define interface spec in common format and generate source code for C++ and Java. There are a variety of IDL each with its own format and language-binding.
+As a result IDL (Interface Description Language) is introduced which uses a descriptive format to define interface spec and generate source code for multiple programming language (called language binding), alleviating programmers from boring coding of serdes (serialization/deserialization). An example is AIDL, which is used by Android to define interface spec in common format and generate source code for C++ and Java. There are a variety of IDL each with its own format and language-binding.
 
-Like other IPC, FDBus also expect serialization/deserialization of message for transmission over socket wire. A build-in light weight (simple) serdes is used for message exchange between FDBus internal services (name_server, host_server...). But it can also be adopted by applications if no custom serdes is used. However, FDBus is not bound with specific serdes. It supports customization of serdes so that your favorate method such as protocol buffer or JSON can be of choise. This article takes the build-in serdes and protocol buffer as example for usage of serdes in FDBus.
+Like other IPC, FDBus also expect serdes of message for transmission over socket wire. A build-in light weight (simple) serdes is used for message exchange between FDBus internal services (name_server, host_server...). It can also be used by applications. But customization of serdes is allowed so that your favorate format such as protocol buffer or JSON can be of choise. This article takes the build-in serdes and protocol buffer as example to demonstrate the usage of serdes in FDBus.
 
 FDBus build-in serdes
 =====================
-The build-in serdes is provided along with FDBus library. It is so 'light weight' that no language other than C++ is supported, nor IDL for interface definition. The advantage is easy to use as well as can satisfy most use cases. It support most basic scalar types, array of scalar type, complex type and array of complex type.
+The build-in serdes is provided along with FDBus library. It doesn't support IDL nor code generation. The advantage is easy to use as well as can satisfy generic use cases. It support most basic scalar types, array of scalar type, complex type and array of complex type.
 
 Scalar types
 ------------
@@ -67,12 +67,21 @@ Serialization of scalar types
 .. code-block:: C++
 
  #include <common_base/fdbus.h>
- /* fill up data1, data2, data3, ... */
- uint8_t *serialize_data(int32_t data1, uint16_t data2, const std::string &data3, const CFdbParcelableArray<int64_t> &data4, 
- const CFdbParcelableArray<std::string> &data5, uint32_t *size)
+ /* fill data1, data2, data3, ... with intended values */
+ ....
+ /*
+  * the following function serializes data and return with stream of wire format;
+  * "size" output size of serialized data
+  */
+ uint8_t *serialize_data(int32_t data1,
+                         uint16_t data2,
+                         const std::string &data3,
+                         const CFdbParcelableArray<int64_t> &data4,
+                         const CFdbParcelableArray<std::string> &data5,
+                         uint32_t *size)
  {
     CFdbSimpleSerializer serializer;
-    serializer << data1 << data2 << data3 << data4 << data5; // serialize all scalar types
+    serializer << data1 << data2 << data3 << data4 << data5; // serialize all data
     uint32_t data_size = serializer.bufferSize(); // get size of serialized data
     uint8_t *data = (uint8_t *)malloc(data_size);
     serializer.toBuffer(data, data_size); // copy serialized data to buffer
@@ -86,8 +95,17 @@ Deserialization of scalar types
 .. code-block:: C++
 
  #include <common_base/fdbus.h>
- bool deserialize_data(int32_t &data1, uint16_t data2, std::string &data3, CFdbParcelableArray<int64_t> &data4, 
- CFdbParcelableArray<std::string> &data5, const uint8_t *buffer, uint32_t size)
+ /*
+  * the following function deserialize stream in "buffer" and output
+  * via parameters.
+  */
+ bool deserialize_data(int32_t &data1,
+                       uint16_t &data2,
+                       std::string &data3,
+                       CFdbParcelableArray<int64_t> &data4, 
+                       CFdbParcelableArray<std::string> &data5,
+                       const uint8_t *buffer,
+                       uint32_t size)
  {
     CFdbSimpleDeserializer deserializer(buffer, size);
     deserializer >> data1 >> data2 >> data3 >> data4 >> data5; // deserialize all scalar types
@@ -96,18 +114,27 @@ Deserialization of scalar types
 
 Complex types
 --------------
-Data structure that can be serialized or deserialized is called parcelable structure. Complex type provides a mechanism to build up parcelable structure in a recursive way: a parcelable structure is composed of members of scalar, parcelable structure or array of both. It looks like you send a message with complex data structure at one side and reconstruct it at other side. Array of complex type can be defined with CFdbParcelableArray<complex_T>. Complex type should inherit from IFdbParcelable so that it can be accepted by serializer with "<<" or deserializer with ">>". The following example shows how to define a single complex type as well as an array of it:
+Data structure that can be serialized or deserialized is called parcelable structure. Parcelable structure provides a mechanism to build up complex type in a recursive way: a parcelable structure is composed of members of scalar, another parcelable structure or array of both. It enable you to send a message with complex data structure at one side and reconstruct it at other side. Array of complex type can be defined with CFdbParcelableArray<complex_T>. Complex type should inherit from IFdbParcelable so that it can be accepted by serializer with "<<" or deserializer with ">>". The following example shows how to define a single complex type as well as an array of it:
 
 .. code-block:: C++
 
  #include <common_base/fdbus.h>
+ // parcelable structure should be subclass of IFdbParcelable
  class CCar : public IFdbParcelable
  {
  public:
+    /*
+     * should be implemented to to serialize data member into byte stream.
+     * Since data type of the members are supported, just use "<<"
+     */
     void serialize(CFdbSimpleSerializer &serializer) const
     {
         serializer << mBrand << mModel << mPrice;
     }
+    /*
+     * should be implemented to to deserialize byte stream into data members
+     * Since data type of the members are supported, just use ">>"
+     */
     void deserialize(CFdbSimpleDeserializer &deserializer)
     {
         deserializer >> mBrand >> mModel >> mPrice
@@ -117,13 +144,22 @@ Data structure that can be serialized or deserialized is called parcelable struc
     std::string mModel;
     int32_t mPrice;
  };
+ // parcelable structure should be subclass of IFdbParcelable
  class CPerson : public IFdbParcelable
  {
  public:
+    /*
+     * should be implemented to to serialize data member into byte stream.
+     * Since data type of the members are supported, just use "<<"
+     */
     void serialize(CFdbSimpleSerializer &serializer) const
     {
         serializer << mName << mAge << mCars << mAddress << mSalary;
     }
+    /*
+     * should be implemented to to deserialize byte stream into data members
+     * Since data type of the members are supported, just use ">>"
+     */
     void deserialize(CFdbSimpleDeserializer &deserializer)
     {
         deserializer >> mName >> mAge >> mCars >> mAddress >> mSalary;
@@ -136,7 +172,7 @@ Data structure that can be serialized or deserialized is called parcelable struc
     CFdbParcelableArray<CCar> mCars;
  };
 
-In the example above, two parcelable structures are defined: CCar which is able to serialize/deserialize three data members; CPerson which serialize/deserialize five members among which the mCars is an array of CCar. CCar behavior like other scalar types since it is subclass of IFdbParcelable. Of course you can further process CPerson in the same way:
+In the example above, two parcelable structures are defined: CCar which is able to serialize/deserialize three data members; CPerson which serialize/deserialize five members among which the mCars is an array of CCar. CCar behavior like other scalar types since it is subclass of IFdbParcelable. For CPerson, it can also be placed in an array:
 
 .. code-block:: C++
 
@@ -146,7 +182,7 @@ In the example above, two parcelable structures are defined: CCar which is able 
 
 Message builder and parser
 ===========================
-Data of scalar types or complex types are not fed to FDBus directly. Instead data structures called builder and parser are required to support customized serdes. For build-in serdes, the builder and parser is already available. Other builder or parser supporting serdes like protocol buffer or JSON can also be created.
+Builder and parser are wrapper to serializer/deserializer and associated data type. The purpose is to allow customization of wire format by introducing a intermedia layer. For build-in serdes, the builder and parser is already available. Other builder or parser supporting serdes like protocol buffer or JSON can also be created.
 
 All builder should be subclass of IFdbMsgBuilder; all parser should be subclass of IFdbMsgParser.
 
@@ -165,7 +201,8 @@ The following is an example of method invoke using build-in builder:
  CPerson person;
  // fill data member of person with value to be sent
  ...
- CFdbParcelableBuilder builder(person); // delegate the parcelable structure to builder
+ // delegate the parcelable structure to build-in builder
+ CFdbParcelableBuilder builder(person);
  my_client.invoke(MSG_CODE_PERSON_INFO, builder); // call method upon server
 
 The following is example of message handle using build-in parser:
@@ -182,7 +219,8 @@ The following is example of message handle using build-in parser:
         {
             case MSG_CODE_PERSON_INFO: {
                 CPerson person;
-                CFdbParcelableParser parser(person); // delegate the parcelable structure to parser
+                // delegate the parcelable structure to build-in parser
+                CFdbParcelableParser parser(person);
                 msg->deserialize(parser);
                 // Now person is filled with values received from client 
             }break;
@@ -226,7 +264,7 @@ The following table shows examples of protobuf IDL with the associated C++ bindi
 
 Builder and parser for protocol buffer
 ---------------------------------------
-The implementation of builder and parser for protocol buffer can be found at example/CFdbProtoMsgBuilder.h and example/CFdbProtoMsgBuilder.c. The following code show how to transmit protocol buffer data structure using FDBus:
+The implementation of builder and parser for protocol buffer can be found at `example/CFdbProtoMsgBuilder.h` and `example/CFdbProtoMsgBuilder.cpp`. Note that the function CFdbProtoMsgBuilder::toString() which converts message into human-readable string is activated when FDBus logger is launched to capture FDBus messages. The following code show how to handle data structure of protobuf in FDBus:
 
 .. code-block:: C++
 
@@ -241,3 +279,18 @@ The implementation of builder and parser for protocol buffer can be found at exa
  CFdbProtoMsgParser parser(msg); // refer to example/CFdbProtoMsgBuilder.[h|cpp]
  msg->deserialize(parser); // deserialize it
 
+Serdes for Java
+=================
+Build-in Serdes
+---------------
+FDBus also provides build-in serdes for Java as counterpart of C++ one. Please refers to `jni/src/java/ipc/fdbus/FdbusDeserializer.java` and `jni/src/java/ipc/fdbus/FdbusSerializer.java` for more details. An example of CCar and CPersion can also be found at `jni/test/CPerson.java`.
+
+Protobuf
+---------
+Since raw data can be sent or received via FDBus, any serdes can be used by application. In addition, you can register implementation of `FdbusMessageEncoder` to serialize message of specific serdes by FDBus. `FdbusMessageEncoder` is registered when FDBus is initialized:
+
+.. code-block:: Java
+
+ Fdbus fdbus = new Fdbus(new MyFdbusMessageEncoder());
+
+In MyFdbusMessageEncoder() you can add support of specific serdes you like. If a serdes is able to convert message into human-readable string, put it in FdbusMessageEncoder.toString() so that when FDBus logger is activated, you can look into details of each message.
