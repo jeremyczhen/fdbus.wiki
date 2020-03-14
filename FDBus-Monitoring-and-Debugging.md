@@ -8,5 +8,17 @@ The following section show the usage of FDBus log server.
 
 Usage:
 
-**logsvc[ -q][ -p][ -b][ -s][ -f][ -o][ -c clipping_size][ -e ep1,ep2...][ -m host1,host2...][ -l][ -d][ -t tag1,tag2][ -M host1,host2...][ -h]**
+**logsvc[ -q][ -p][ -b][ -s][ -f][ -o][ -c clipping_size][ -e ep1,ep2...][ -m host1,host2...][ -h]**
+
+By default all messages are captured and printed to stdout. The following options control the selection of specific messages to be logged.
+
+- -q: disable method call (request) to be logged
+- -p: disable reply message to be logged
+- -b: disable event broadcast message to be logged
+- -s: disable event subscription message to be logged
+- -f: disable all type of FDBus message to be logged
+- -o: disable printing to stdout*
+- -e: specify a list of endpoints separated by ','. Only message related to endpoints with name in the list are logged
+- -n: specify a list of servers separated by ','. Only message related to servers with name in the list are logged
+- -m: specify a list of hosts separated by ','. Only message related to hosts with name in the list are logged
 
