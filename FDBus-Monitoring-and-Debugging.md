@@ -22,3 +22,5 @@ By default all messages are captured and printed to stdout. The following option
 - -n: specify a list of servers separated by ','. Only message related to servers with name in the list are logged
 - -m: specify a list of hosts separated by ','. Only message related to hosts with name in the list are logged
 
+The follow information will be printed
+
