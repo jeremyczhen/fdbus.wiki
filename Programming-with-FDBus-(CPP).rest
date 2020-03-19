@@ -136,6 +136,17 @@ So far we are working within the boundary of process. Since data can be accessed
     std::string mBrand;
     std::string mModel;
     int32_t mPrice;
+ protected:
+    /*
+     * callback turning the message into human-readable string. It
+     * is called when log server is launched to capture FDBus message
+     */
+    void toString(std::ostringstream &stream) const
+    {
+        stream << "mBrand:" << mBrand
+               << ", mModel:" << mModel
+               << ", mPrice:" << mPrice;
+    }
  };
 
  // define another message with class being "CPerson". It should be subclass of IFdbParcelable
@@ -165,6 +176,19 @@ So far we are working within the boundary of process. Since data can be accessed
      * serializer/deserializer above. Number of elements in the array can be vary.
      */
     CFdbParcelableArray<CCar> mCars;
+    /*
+     * callback turning the message into human-readable string. It
+     * is called when log server is launched to capture FDBus message
+     */
+    void toString(std::ostringstream &stream) const
+    {
+        // Note that mCars can not be fed to stream directly!!!
+        stream << "mName:" << mName
+               << ", mAge:" << (unsigned)mAge
+               << ", mSalary:" << mSalary
+               << ", mCars:"; mCars.format(stream)
+               << ", mAddress:" << mAddress;
+    }
  };
 
 Next step is to create client and server to transmit message between them.
