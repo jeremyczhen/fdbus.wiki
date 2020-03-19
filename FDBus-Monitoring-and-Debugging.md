@@ -8,7 +8,7 @@ The following section show the usage of FDBus log server.
 
 Usage:
 
-**logsvc[ -q][ -p][ -b][ -s][ -f][ -o][ -c clipping_size][ -e ep1,ep2...][ -m host1,host2...][ -h]**
+**logsvc[ -q][ -p][ -b][ -s][ -f][ -o][ -c clipping_size][ -e ep1,ep2...][ -m host1,host2...]**
 
 By default all messages are captured and printed to stdout. The following options control the selection of specific messages to be logged.
 
@@ -22,5 +22,54 @@ By default all messages are captured and printed to stdout. The following option
 - -n: specify a list of servers separated by ','. Only message related to servers with name in the list are logged
 - -m: specify a list of hosts separated by ','. Only message related to hosts with name in the list are logged
 
-The follow information will be printed
+Information with the following format will be printed for each FDBus message:
 
+[F][`pid`@`host name`][`sender name`]->[`receiver name`][`server name`][`object id`][`msg type`][`msg code`][`serial number`][`payload size`][`timestamp`]
+
+Note:
+ - pid stands for pid of the sender process
+
+Debug Trace
+=============
+The log server is also able to capture debug trace information triggered manually in program. The following API can be embedded in program to output trace log whenever needed:
+
+- FDB_TLOG_D(_tag, ...): output trace log at debug level (lowest level)
+- FDB_TLOG_I(_tag, ...): output trace log at information level
+- FDB_TLOG_W(_tag, ...): output trace log at warning level
+- FDB_TLOG_E(_tag, ...): output trace log at error level
+- FDB_TLOG_F(_tag, ...): output trace log at fatal level (highest level)
+
+"_tag" is a label indicating which component the log belongs to and can be any string.
+
+The log server mentioned before is not only able to capture FDBus message, but also able to capture trace log. By default all messages are captured and printed to stdout. By default both FDBus message and trace log are merged and printed to stdout. The following options are dedicated for trace log:
+
+**logsvc[ -l][ -d][ -t tag1,tag2][ -M host1,host2...]**
+
+- -l: specify debug trace level: 0-verbose 1-debug 2-info 3-warning 4-error 5-fatal 6-silent
+- -d: disable all trace log
+- -t: specify a list of tags separated by ',' as white list for debug trace; only the log with tag falling in the list is allowed to be logged.
+- -M: specify a list of host names separated by ',' as white list for debug trace; only the host with name falling in the list is allowed to logged
+
+If you only want to print FDBus log, using the following command:
+
+** logsvc -d **
+
+The following command only capture trace log:
+
+** logsvc -f **
+
+Information with the following format will be printed for each trace log:
+
+[D]`trace level`[`tag`-`pid`-`host name`][`timestamp`]
+
+Note:
+ - pid stands for pid of the process triggering the trace log
+
+Log Viewer
+===========
+log server is a normal FDBus server and only one instance is allowed. To start multiple instance to capture messages and trace logs, log viewer should be used. it connects to log server to get a copy of information from log server. This means log server should be launched before log viewer. In this case log server is started with output to stdout disabled:
+
+**logsvc -o**
+
+Listing Servers
+===============
