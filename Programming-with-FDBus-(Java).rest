@@ -52,6 +52,17 @@ The following code show how to define IPC message with build-in serializer/deser
             mModel = deserializer.outS();
             mPrice = deserializer.out32();
         }
+        /*
+         * Interface should be implemented to convert the message into
+         * human-readable string. The function is called when log service
+         * is launched to capture FDBus message.
+         */
+        public void toString(TextFormatter fmter)
+        {
+            fmter.format("mBrand",      mBrand);
+            fmter.format("mModel",      mModel);
+            fmter.format("mPrice",      mPrice);
+        }
         
         public String mBrand;
         public String mModel;
@@ -81,7 +92,19 @@ The following code show how to define IPC message with build-in serializer/deser
         mAddress = deserializer.outS();
         mSalary = deserializer.out32();
     }
-    
+    /*
+     * Interface should be implemented to convert the message into
+     * human-readable string. The function is called when log service
+     * is launched to capture FDBus message.
+     */
+    public void toString(TextFormatter fmter)
+    {
+        fmter.format("mName",       mName);
+        fmter.format("mAge",        mAge);
+        fmter.format("mSalary",     mSalary);
+        fmter.format("mCars",       mCars);
+        fmter.format("mAddress",    mAddress);
+    }
     public String mName;
     public int mAge;
     public int mSalary;
@@ -100,13 +123,13 @@ FDBus Server
  import ipc.fdbus.SubscribeItem;
  import ipc.fdbus.Fdbus;
  import ipc.fdbus.FdbusMessage;
- import ipc.fdbus.NFdbExample; // generated from protoc of protobuf
- import ipc.fdbus.Example.MyFdbusMessageEncoder;
+ import ipc.fdbus.NFdbExample;
+ import ipc.fdbus.FdbusSimpleBuilder;
+ import ipc.fdbus.Example.FdbusProtoBuilder;
  import java.util.ArrayList;
  import java.util.Timer;
  import java.util.TimerTask;
  import ipc.fdbus.Example.CPerson;
- import ipc.fdbus.FdbusSerializer;
 
  public class MediaServer
  {
@@ -179,15 +202,16 @@ FDBus Server
                         System.out.println(e);
                     }
                     
-                    NFdbExample.NowPlayingDetails.Builder builder = NFdbExample.NowPlayingDetails.newBuilder();
-                    builder.setArtist("Artist from Java");
-                    builder.setAlbum("Album from Java");
-                    builder.setGenre("Genre from Java");
-                    builder.setTitle("Title from Java");
-                    builder.setFileName("Filename from Java");
-                    builder.setElapseTime(mElapseTime++);
-                    NFdbExample.NowPlayingDetails now_playing = builder.build();
-                    msg.reply(now_playing);
+                    NFdbExample.NowPlayingDetails.Builder proto_builder = NFdbExample.NowPlayingDetails.newBuilder();
+                    proto_builder.setArtist("Artist from Java");
+                    proto_builder.setAlbum("Album from Java");
+                    proto_builder.setGenre("Genre from Java");
+                    proto_builder.setTitle("Title from Java");
+                    proto_builder.setFileName("Filename from Java");
+                    proto_builder.setElapseTime(mElapseTime++);
+                    NFdbExample.NowPlayingDetails now_playing = proto_builder.build();
+                    FdbusProtoBuilder builder = new FdbusProtoBuilder(now_playing);
+                    msg.reply(builder);
                 }
                 break;
                 case NFdbExample.FdbMediaSvcMsgId.REQ_RAWDATA_VALUE:
@@ -197,13 +221,10 @@ FDBus Server
                     // fill "persons" with data to send
                     ...
                     /*
-                     * serialize into wire format and send out. msg.reply()
-                     * send the dat in wire format returned by 
-                     * serializer.getBuffer() to the client making the method call.
+                     * Create a builder holding the message and reply to the sender.
                      */
-                    FdbusSerializer serializer = new FdbusSerializer();
-                    serializer.in(persons);
-                    msg.reply(serializer.getBuffer());
+                    FdbusSimpleBuilder builder = new FdbusSimpleBuilder(persons);
+                    msg.reply(builder);
                 }
                 break;
                 default:
@@ -233,17 +254,18 @@ FDBus Server
                         // the following is an example of serialization with protobuf.
                         if (item.topic().equals("my_filter"))
                         {
-                            NFdbExample.ElapseTime.Builder builder = NFdbExample.ElapseTime.newBuilder();
-                            builder.setHour(0);
-                            builder.setMinute(0);
-                            builder.setSecond(0);
-                            NFdbExample.ElapseTime et = builder.build();
+                            NFdbExample.ElapseTime.Builder proto_builder = NFdbExample.ElapseTime.newBuilder();
+                            proto_builder.setHour(0);
+                            proto_builder.setMinute(0);
+                            proto_builder.setSecond(0);
+                            NFdbExample.ElapseTime et = proto_builder.build();
+                            FdbusProtoBuilder builder = new FdbusProtoBuilder(et);
                             /*
                              * broad value to the requesting client instead of all
                              * clients subscribed the event. This is to ensure
                              * only the requesting client is affected.
                              */
-                            msg.broadcast(item.code(), item.topic(), et);
+                            msg.broadcast(item.code(), item.topic(), builder);
                         }
                         else if (item.topic().equals("raw_buffer"))
                         {
@@ -265,17 +287,18 @@ FDBus Server
         public void run()
         {
             // An example of serialization with protobuf.
-            NFdbExample.ElapseTime.Builder builder = NFdbExample.ElapseTime.newBuilder();
-            builder.setHour(0);
-            builder.setMinute(0);
-            builder.setSecond(mElapseTime++);
-            NFdbExample.ElapseTime et = builder.build();
+            NFdbExample.ElapseTime.Builder proto_builder = NFdbExample.ElapseTime.newBuilder();
+            proto_builder.setHour(0);
+            proto_builder.setMinute(0);
+            proto_builder.setSecond(mElapseTime++);
+            NFdbExample.ElapseTime et = proto_builder.build();
+            FdbusProtoBuilder builder = new FdbusProtoBuilder(et);
             /*
              * unlike FdbusMessage.broadcast(), FdbusServer.broadcast() is
              * real 'broadcast': all clients subscribed the event with 
              * the same topic can obtain the event.
              */
-            mServer.broadcast(NFdbExample.FdbMediaSvcMsgId.NTF_ELAPSE_TIME_VALUE, "my_filter", et);
+            mServer.broadcast(NFdbExample.FdbMediaSvcMsgId.NTF_ELAPSE_TIME_VALUE, "my_filter", builder);
         }
     }
 
@@ -340,14 +363,15 @@ FDBus Client
  import ipc.fdbus.SubscribeItem;
  import ipc.fdbus.Fdbus;
  import ipc.fdbus.FdbusMessage;
- import ipc.fdbus.NFdbExample; // generated from protoc of protobuf
- import ipc.fdbus.Example.MyFdbusMessageEncoder;
+ import ipc.fdbus.NFdbExample;
+ import ipc.fdbus.Example.FdbusProtoBuilder;
  import java.util.ArrayList;
  import java.util.Timer;
  import java.util.TimerTask;
  import ipc.fdbus.Example.CPerson;
  import ipc.fdbus.FdbusDeserializer;
  import ipc.fdbus.FdbusParcelable;
+ import ipc.fdbus.FdbusParcelable.TextFormatter;
 
  public class MediaClient 
  {
@@ -447,20 +471,10 @@ FDBus Client
                     FdbusDeserializer deserializer = new FdbusDeserializer(msg.byteArray());
                     CPerson[] persons = deserializer.out(new CPerson[deserializer.arrayLength()],
                                                             CPerson.class);
-                    for (int i = 0; i < persons.length; ++i)
-                    {
-                        System.out.println("name: " + persons[i].mName +
-                                           ", age: " + persons[i].mAge +
-                                           ", salary: " + persons[i].mSalary +
-                                           ", address: " + persons[i].mAddress);
-                        CPerson.CCar[] cars = persons[i].mCars;
-                        for (int j = 0; j < cars.length; ++j)
-                        {
-                            System.out.println("brand: " + cars[j].mBrand +
-                                               ", model: " + cars[j].mModel +
-                                               ", price: " + cars[j].mPrice);
-                        }
-                    }
+                    // Since toString() is implemented, the message can be converted to string
+                    TextFormatter fmter = new TextFormatter();
+                    fmter.format(persons);
+                    System.out.println(fmter.stream());
                 }
                 break;
                 default:
@@ -530,9 +544,10 @@ FDBus Client
         public void run()
         {
             // serialize into protocol buffer format
-            NFdbExample.SongId.Builder builder = NFdbExample.SongId.newBuilder();
-            builder.setId(mSongId);
-            NFdbExample.SongId song_id = builder.build();
+            NFdbExample.SongId.Builder proto_builder = NFdbExample.SongId.newBuilder();
+            proto_builder.setId(mSongId);
+            NFdbExample.SongId song_id = proto_builder.build();
+            FdbusProtoBuilder builder = new FdbusProtoBuilder(song_id);
 
             ArrayList<String> usr_data = new ArrayList<String>();
             if (CONFIG_SYNC_INVOKE == 0)
@@ -546,7 +561,7 @@ FDBus Client
                  * invoke server asychronously. It doesn't block and returns
                  * immediately. The reply from serve will be received at onReply().
                  */
-                mClient.invokeAsync(NFdbExample.FdbMediaSvcMsgId.REQ_METADATA_VALUE, song_id, usr_data, 0);
+                mClient.invokeAsync(NFdbExample.FdbMediaSvcMsgId.REQ_METADATA_VALUE, builder, usr_data, 0);
             }
             else
             {
@@ -555,7 +570,7 @@ FDBus Client
                  * reply the method call. The data replied from server is carried
                  * in 'msg' and is available for processing.
                  */
-                FdbusMessage msg = mClient.invokeSync(NFdbExample.FdbMediaSvcMsgId.REQ_METADATA_VALUE, song_id, 0);
+                FdbusMessage msg = mClient.invokeSync(NFdbExample.FdbMediaSvcMsgId.REQ_METADATA_VALUE, builder, 0);
                 handleReplyMsg(msg, true);
             }
             // another method call to test build-in serializer/deserializer
