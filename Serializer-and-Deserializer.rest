@@ -139,6 +139,13 @@ Data structure that can be serialized or deserialized is called parcelable struc
     {
         deserializer >> mBrand >> mModel >> mPrice
     }
+ protected:
+    void toString(std::ostringstream &stream) const
+    {
+        stream << "mBrand:" << mBrand
+               << ", mModel:" << mModel
+               << ", mPrice:" << mPrice;
+    }
  private:
     std::string mBrand;
     std::string mModel;
@@ -164,6 +171,15 @@ Data structure that can be serialized or deserialized is called parcelable struc
     {
         deserializer >> mName >> mAge >> mCars >> mAddress >> mSalary;
     }
+ protected:
+    void toString(std::ostringstream &stream) const
+    {
+        stream << "mName:" << mName
+               << ", mAge:" << (unsigned)mAge
+               << ", mSalary:" << mSalary
+               << ", mCars:"; mCars.format(stream)
+               << ", mAddress:" << mAddress;
+    }
  private:
     std::string mName;
     uint8_t mAge;
@@ -179,6 +195,8 @@ In the example above, two parcelable structures are defined: CCar which is able 
  CFdbParcelableArray<CPerson> mCustomers;
  serializer << mCustomers;
  deserializer >> mCustomers;
+
+The toString(std::ostringstream &stream) is used for debug purpose: it prints the whole message to human-readable foramt so that every data field can be captured and recognized by `logger service`.
 
 Message builder and parser
 ===========================
@@ -283,14 +301,40 @@ Serdes for Java
 =================
 Build-in Serdes
 ---------------
-FDBus also provides build-in serdes for Java as counterpart of C++ one. Please refers to `jni/src/java/ipc/fdbus/FdbusDeserializer.java` and `jni/src/java/ipc/fdbus/FdbusSerializer.java` for more details. An example of CCar and CPersion can also be found at `jni/test/CPerson.java`.
+FDBus also provides build-in serdes for Java as counterpart of C++ one. Please refers to `jni/src/java/ipc/fdbus/FdbusDeserializer.java` and `jni/src/java/ipc/fdbus/FdbusSerializer.java` for more details. An example of CCar and CPersion can also be found at `jni/test/CPerson.java`. The following table shows the relationship of data type between Java and C++:
 
-Protobuf
----------
-Since raw data can be sent or received via FDBus, any serdes can be used by application. In addition, you can register implementation of `FdbusMessageEncoder` to serialize message of specific serdes by FDBus. `FdbusMessageEncoder` is registered when FDBus is initialized:
++---------------------------------------+----------------------------------------+-------------------------------------+
+|       Java (serializer)               |        Java (deserializer)             |       C++                           |
++=======================================+========================================+=====================================+
+| FdbusSerializer.in8(int)              | FdbusDeserializer.out8()               | int8_t                              |
++---------------------------------------+----------------------------------------+-------------------------------------+
+| FdbusSerializer.in16(int)             | FdbusDeserializer.out16()              | int16_t                             |
++---------------------------------------+----------------------------------------+-------------------------------------+
+| FdbusSerializer.in32(int)             | FdbusDeserializer.out32()              | int32_t                             |
++---------------------------------------+----------------------------------------+-------------------------------------+
+| FdbusSerializer.in64(int)             | FdbusDeserializer.out64()              | int64_t                             |
++---------------------------------------+----------------------------------------+-------------------------------------+
+| FdbusSerializer.in8(int[])            | FdbusDeserializer.out8A()              | CFdbParcelableArray<int8_t>         |
++---------------------------------------+----------------------------------------+-------------------------------------+
+| FdbusSerializer.in16(int[])           | FdbusDeserializer.out16A()             | CFdbParcelableArray<int16_t>        |
++---------------------------------------+----------------------------------------+-------------------------------------+
+| FdbusSerializer.in32(int[])           | FdbusDeserializer.out32A()             | CFdbParcelableArray<int32_t>        |
++---------------------------------------+----------------------------------------+-------------------------------------+
+| FdbusSerializer.in64(int[])           | FdbusDeserializer.out64A()             | CFdbParcelableArray<int64_t>        |
++---------------------------------------+----------------------------------------+-------------------------------------+
+| FdbusSerializer.inBool(boolean)       | FdbusDeserializer.outBool()            | bool                                |
++---------------------------------------+----------------------------------------+-------------------------------------+
+| FdbusSerializer.inBool(boolean[])     | FdbusDeserializer.outBoolA()           | CFdbParcelableArray<abool>          |
++---------------------------------------+----------------------------------------+-------------------------------------+
+| FdbusSerializer.inS(String)           | FdbusDeserializer.outS()               | std::string                         |
++---------------------------------------+----------------------------------------+-------------------------------------+
+| FdbusSerializer.inS(String[])         | FdbusDeserializer.outSA()              | CFdbParcelableArray<std::string>    |
++---------------------------------------+----------------------------------------+-------------------------------------+
+| FdbusSerializer.in(FdbusParcelable)   | <T> FdbusParcelable out(Class<T>)      | IFdbParcelable                      |
++---------------------------------------+----------------------------------------+-------------------------------------+
+| FdbusSerializer.in(FdbusParcelable[]) | <T> T[] out(T[] parcelables, Class<T>) | CFdbParcelableArray<IFdbParcelable> |
++---------------------------------------+----------------------------------------+-------------------------------------+
 
-.. code-block:: Java
-
- Fdbus fdbus = new Fdbus(new MyFdbusMessageEncoder());
-
-In MyFdbusMessageEncoder() you can add support of specific serdes you like. If a serdes is able to convert message into human-readable string, put it in FdbusMessageEncoder.toString() so that when FDBus logger is activated, you can look into details of each message.
+builder
+--------
+Similar to C++, the concept `builder` is used as adaptor for specific serializer/deserializer. You can find builder for build-in serdes at jni/src/java/ipc/fdbus/FdbusSimpleBuilder.java. An example of builder to demonstrate the support of protobuf can be found at jni/test/FdbusProtoBuilder.java.
