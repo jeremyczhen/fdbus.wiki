@@ -10,5 +10,7 @@
 
 `Serializer and Deserializer <https://github.com/jeremyczhen/fdbus/wiki/Serializer-and-Deserializer>`_
 
+`FDBus Monitoring and Debugging <https://github.com/jeremyczhen/fdbus/wiki/FDBus-Monitoring-and-Debugging>`_
+
 **Enjoy FDBus and feel free to make contribution!**
 
