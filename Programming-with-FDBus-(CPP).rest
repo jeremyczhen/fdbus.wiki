@@ -1,6 +1,6 @@
 Job, Worker and Timer
 =======================
-By definition, worker is a thread running an event loop; job is executable object for worker triggered manually; timer is executable object for worker triggered by certain duration of time. The following code show how to implement multi-thread and inter-thread communication with them.
+By definition, worker is a thread running an event loop; job is executable object scheduled to run on worker manually; timer is executable object  scheduled to run on worker by certain duration of time. The purpose is to work cooperatively in multi-thread environment. The following code is an example:
 
 
 *<example/job_test.cpp>*
@@ -12,7 +12,10 @@ By definition, worker is a thread running an event loop; job is executable objec
  static CBaseWorker sender("peer1");
  static CBaseWorker receiver("peer2");
 
- // Customize a job to convey user data and perform specific task. All jobs should inhert from CBaseJob
+ /*
+  * Customize a job to convey user data and perform specific task. All jobs should inhert
+  * from CBaseJob
+  */
  class CGreetingJob : public CBaseJob
  {
  public:
@@ -22,8 +25,8 @@ By definition, worker is a thread running an event loop; job is executable objec
     }
  protected:
     /*
-     * This is the task to be performed by the worker. It can be regarded as callback and will be executed at
-     * the worker thread it is sent to
+     * This is the task to be performed by the worker. It can be regarded as callback and
+     * will be executed at the worker thread it is scheduled to
      * "worker": the worker where the timer is running
      * "ref": reference to the job itself. Don't care
      */
@@ -36,11 +39,17 @@ By definition, worker is a thread running an event loop; job is executable objec
     std::string mGreetingWord;
  };
 
- // Customize a timer to throw job from one worker to another. All timers should inherit from CBaseLoopTimer
+ /*
+  * Customize a timer to throw job from one worker to another. All timers should
+  * inherit from CBaseLoopTimer
+  */
  class CSenderTimer : public CBaseLoopTimer
  {
  public:
-    // "interval" specify how long the timer expires in ms; "true" means periodic or cyclic timer rather than one-shot
+    /*
+     * "interval" specify how long the timer expires in ms; "true" means it is a cyclic
+     * timer (run periodically) rather than one-shot
+     */
     CSenderTimer(CBaseWorker &receiver, int32_t interval, bool sync, bool urgent)
         : CBaseLoopTimer(interval, true)
         , mReceiver(receiver)
@@ -49,8 +58,8 @@ By definition, worker is a thread running an event loop; job is executable objec
     {}
  protected:
     /*
-     * This is the task to be performed by the timer. It can be regarded as callback and will be executed
-     * at the worker thread it is attached with
+     * This is the task to be performed by the timer. It can be regarded as callback
+     * and will be executed at the worker thread it is attached with
      */
     void run()
     {
@@ -60,15 +69,15 @@ By definition, worker is a thread running an event loop; job is executable objec
              * send job to the worker "mReceiver" stands for synchronously. The call will block until
              * CGreetingJob::run() is executed by mReceiver. "0" means no timeout and block infinately;
              * "mUrgent" is "true" means the job is urgent and will be processed before normal jobs;
-             * "false" means job with normal priority.
+             * "false" means a job with normal priority.
              */
             mReceiver.sendSync(new CGreetingJob("hello, world!"), 0, mUrgent);
         }
         else
         {
             /*
-             * send job to the worker "mReceiver" stands for asynchronously. The call will return immediately
-             * after the job is queued in worker.
+             * send job to the worker "mReceiver" stands for asynchronously. The call will return
+             * immediately after the job is queued in worker.
              */
             mReceiver.sendAsync(new CGreetingJob("hello, world!"), mUrgent);
         }
@@ -87,14 +96,15 @@ By definition, worker is a thread running an event loop; job is executable objec
     receiver.start(); /* start receiver worker thread */
     auto *sender_timer = new CSenderTimer(receiver, 100, false, false);
     /*
-     * attach the time with worker "sender". This means once expired, CSenderTimer::run() will be executed
-     * in the context of "sender" thread. "true" means start counting immediately
+     * attach the time with worker "sender". Once time expired, CSenderTimer::run() will be
+     * executed in the context of "sender" thread. "true" means start the timer immediately;
+     * If it is 'false', the timer is not started and can start later.
      */
     sender_timer->attach(&sender, true);
     /*
-     * convert main thread into a worker so that it can run event loop to handle job/timer. In this case
-     * "FDB_WORKER_EXE_IN_PLACE" should be set which means no new thread is created and instead current
-     * thread (here is the main thread) will be used to run event loop.
+     * convert main thread into a worker so that it can run event loop to handle job/timer.
+     * In this case "FDB_WORKER_EXE_IN_PLACE" should be set which means no new thread is created
+     * and instead current thread (here is the main thread) will be used to run event loop.
      */
     CBaseWorker background_worker;
     background_worker.start(FDB_WORKER_EXE_IN_PLACE);
@@ -102,7 +112,7 @@ By definition, worker is a thread running an event loop; job is executable objec
 
 IPC Message Definition
 =======================
-So far we are working within the boundary of process. Since data can be accessed directly inside a process, it can be carried by job from one thread to another. In the case of multi-process, message has to be converted into wire format when sending and recovered to message when receiving. For this purpose FDBus defines its own wire formatter but other format such as protocol buffer or jSON can also be used. The following is a definition of IPC message using FDBus build-in formatter.
+So far we are working within the boundary of a process. Since data to be processed can be accessed directly inside a process, it can be carried by job from one thread to another. In the case of multi-process, message has to be converted into wire format when sending and recovered to original message when receiving. For this purpose FDBus defines its own wire formatter but other format such as protocol buffer or jSON can also be used. The following is a definition of IPC message using FDBus build-in formatter.
 
 *<example/CFdbIfPerson.cpp>*
 
@@ -114,9 +124,9 @@ So far we are working within the boundary of process. Since data can be accessed
  {
  public:
     /*
-     * callback that should be implemented to encode data field into wire format. "serializer" is
-     * provided by FDBus supporting serialization of most scalar types, string type and
-     * IFdbParcelable type (subclass of IFdbParcelable)
+     * callback that should be implemented to encode data field into wire format. "serializer"
+     * is the serializion engine of FDBus supporting most scalar types, string type,
+     * IFdbParcelable type (subclass of IFdbParcelable) and array of the types.
      */
     void serialize(CFdbSimpleSerializer &serializer) const
     {
@@ -124,15 +134,15 @@ So far we are working within the boundary of process. Since data can be accessed
     }
     /*
      * callback that should be implemented to decode wire format into data field. "deserializer"
-     * is provided by FDBus supporting deserialization of most scalar types, string type and
-     * IFdbParcelable type (subclass of IFdbParcelable). Note that the order of data field
-     * connected by ">>" should be the same as that specified in serializer() above
+     * is the serializion engine of FDBus supporting deserialization of most scalar types,
+     * string type and IFdbParcelable type (subclass of IFdbParcelable). Note that the order of
+     * data field connected by ">>" should be the same as that specified in serializer() above
      */
     void deserialize(CFdbSimpleDeserializer &deserializer)
     {
         deserializer >> mBrand >> mModel >> mPrice;
     }
-
+    // data field of the message
     std::string mBrand;
     std::string mModel;
     int32_t mPrice;
@@ -153,27 +163,27 @@ So far we are working within the boundary of process. Since data can be accessed
  class CPerson : public IFdbParcelable
  {
  public:
-    // see CCar
+    // refer to CCar
     void serialize(CFdbSimpleSerializer &serializer) const
     {
         serializer << mName << mAge << mCars << mAddress << mSalary;
     }
-    // see CCar
+    // refer to CCar
     void deserialize(CFdbSimpleDeserializer &deserializer)
     {
         deserializer >> mName >> mAge >> mCars >> mAddress >> mSalary;
     }
-
+    // data field of message
     std::string mName;
     uint8_t mAge;
     int32_t mSalary;
     std::string mAddress;
 
     /*
-     * This is a special case: it define an array of CCar objects. Template CFdbParcelableArray
+     * This is a special case: it define an array of CCar objects. CFdbParcelableArray<>
      * can be bound with all supported types to define an array of data/message. Since
      * CFdbParcelableArray is also subclass of IFdbParcelable, it can be accepted by
-     * serializer/deserializer above. Number of elements in the array can be vary.
+     * serializer/deserializer (see above). Number of elements in the array can be vary.
      */
     CFdbParcelableArray<CCar> mCars;
     /*
@@ -191,7 +201,7 @@ So far we are working within the boundary of process. Since data can be accessed
     }
  };
 
-Next step is to create client and server to transmit message between them.
+After message is defined, next step is to create client and server to transmit the message between them.
 
 FDBus Server
 =================
@@ -233,13 +243,13 @@ The following code shows how to create a server to process message from client a
     {
         mTimer = new CBroadcastTimer(this);
         /*
-         * attach the timer with a worker to run the timer callback at context of the thread
-         * 'false' means don't start the timer
+         * attach the timer with a worker to run the timer callback at context of worker
+         * thread. 'false' means don't start the timer for now (can be started later)
          */
         mTimer->attach(&main_worker, false);
     }
 
-    /* callback called by the timer to broad elapse time.*/
+    /* callback called by the timer to broadcast elapse time.*/
     void broadcastElapseTime(CMethodLoopTimer<CMediaServer> *timer)
     {
         int8_t hour = 1;
@@ -249,14 +259,14 @@ The following code shows how to create a server to process message from client a
         builder.serializer() << hour << minute << second;
         /*
          * broadcast message to clients. NTF_ELAPSE_TIME is ID of the message to be
-         * broadcasted; "builder" contain message in wire format which will be sent
+         * broadcasted; "builder" converts message in wire format which will be sent
          * to clients subscribed the message ID
          */
         broadcast(NTF_ELAPSE_TIME, builder);
     }
  protected:
     /*
-     * This is a callback invoked once a client is connected with the server. "sid" is
+     * This is a callback invoked once a client is connected to the server. "sid" is
      * ID of the session between client and server. If multiple clients are connected,
      * it can be used to uniquely identify a client; "is_first" being true means it is
      * the first client connected; otherwise it is the client following the first one
@@ -316,9 +326,10 @@ The following code shows how to create a server to process message from client a
         }
     }
     /*
-     * called when client call subscribe() to subscribe events. The reason why should server
-     * react to the subscription is to send initial value of event to the client after
-     * successfully subscribe the event, eliminating the need for an extra "get" method call.
+     * This is the callback invoked when client call subscribe() to subscribe events. The
+     * reason why should server react to the subscription is to send initial value of event
+     * to the client after successfully subscribe the event, eliminating the need for an
+     * extra "get" method call for its initial value.
     void onSubscribe(CBaseJob::Ptr &msg_ref)
     {
         auto *msg = castToMessage<CFdbMessage *>(msg_ref);
@@ -347,8 +358,7 @@ The following code shows how to create a server to process message from client a
                      */
                      msg->broadcast(builder);
                 }
-            
-
+            }
         }
     }
  };
@@ -367,9 +377,9 @@ The following code shows how to create a server to process message from client a
     /*
      * Bind a service name. It will register the name "media_server" to name server,
      * obtain address from server and bind to the address. The name should be unique
-     * for the same host or fail. But in multi-host case, the name can be the same if
-     * the servers run at different host. after binding, the server is ready to accept
-     * request from clients.
+     * within the same host or fail. But in multi-host case, the name can be the same
+     * if the servers run at different host. after binding, the server is ready to
+     * accept request from clients.
      */
     server.bind("svc://media_server");
 
@@ -486,8 +496,8 @@ The following code shows how to create a client to initiate method call upon a s
         }
     }
     /*
-     * called when client call asynchronous version of invoke() and reply() is called
-     * at server
+     * Callback called when client call asynchronous version of invoke() and reply()
+     * is called at server
      */
     void onReply(CBaseJob::Ptr &msg_ref)
     {
