@@ -1,15 +1,15 @@
 Introduction
 ==============
-FDBus is a generic distributed component framework for a variety of platforms in both embedded and desktop system. It provides a common solution to build up components working cooperatively by information exchange. It is a light-weight powerful implementation of component framework and is well designed to be small in footprint: there are only about 25000 LOC (line-of-code) without dependence on 3rd library. However, it holds almost all features a component framework is supposed to have:
+FDBus is a generic distributed component framework for a variety of platforms in both embedded and desktop system. It provides a common solution to build up components working cooperatively by information exchange. It is a light-weight but powerful implementation of component framework and is well designed to be small in footprint without dependence on 3rd library. However, it holds almost all features a component framework is supposed to possess:
 
 worker and event loop
 ----------------------
 Worker is a thread running an event loop infinitely. The event loop can to some extents be regarded as boost::asio but not so generic (just enough). A worker running event loop is able to:
 
-- handle jobs: job is a runnable object that can be thrown to a worker to execute a specific task. A job defines its own method and data to be processed by the method. Sending a job to a worker triggers the worker to run the method within the context of the thread the worker resides. Multiple jobs waits in queues of the worker to be processed in FIFO style. Triggering execution of a job can be either synchronous or asynchronous: you can send the job to a worker and is blocked until it is processed or send to a worker without blocking.
-- Run timers: Timers can be attached to a worker so that once fired, it will be alarmed at specified interval. Alarming means call the method of Athe timer at the context of attached worker. There is no limitation on number of timer a worker can accommodate. Timer can either be periodic or one-shot.
+- handle jobs: job is a runnable object that can be scheduled to a worker to execute a specific task. A job defines its own method and data to be processed by the method. Sending a job to a worker triggers the worker to run the method within the context of the thread the worker resides. Multiple jobs wait in queues of the worker for processing in FIFO style. Triggering execution of a job can be either synchronous or asynchronous: you can send the job to a worker and is blocked until it is processed or send to a worker without blocking.
+- Run timers: Timers can be attached to a worker so that once fired, it will be alarmed at specified interval. Alarming means call the method of the timer at the context of attached worker. There is no limitation on number of timer a worker can accommodate. Timer can either be periodic or one-shot.
 - handle IO events:
- I/O here means communication via file R/W. An example is socket. IO events are embodied by "watch" - an object defines which file to be monitored and how to deal with the following IO events:
+ I/O here means communication via file R/W. An example is socket. IO events are handled by "watch" - an object defining which file to be monitored and how to deal with the following IO events:
 
  - availability of data to be read from file
  - readiness for data to be written into file
@@ -19,18 +19,25 @@ Worker is a thread running an event loop infinitely. The event loop can to some 
 
 IPC
 ----
-The central of FDBus is to glue distributed complements into an organic whole by IPC. The goal includes: easy to use; high performance; flexible in extension; portable across platforms; secure and reliable. Particularly it is characterize by the following features:
+The central of FDBus is to glue distributed complements into an organic whole by IPC. The goal includes:
 
-- consistency in local and remote: IPC takes place within a host or cross host boundary. Whatever it is, the essence is communication between components. FDBus can handle local and remote IPC gracefully: a component doesn't need to be aware of where other components resides when talk with them. FDBus can decide on the most suitable connection between components: if two components are running at the same host, UDS (Unix-Domain Socket) is used (the host shall support UDS); if they are deployed at different hosts, TCP socket will be used.
+- easy to use
+- high performance
+- flexible in extension
+- portable across platforms
+- secure and reliable
+Particularly it is characterize by the following features:
+
+- consistency in local and remote access: IPC might take place within a host or cross host boundary. Whatever it is, the essence is communication between components. FDBus can handle local and remote IPC consistently: a component doesn't need to be aware of where other components resides when talk with them. FDBus makes decision on the most suitable connection between components: if two components are running at the same host, UDS (Unix-Domain Socket) is used (UDS shall be supported by the host); if they are deployed at different hosts, TCP socket will be used.
 - address allocation and naming:
- - There is a server called ``name server`` responsible for address management and resolution. A server does not need to specify address explicitly when bind to addresses. Instead it just register itself to ``name server`` with an arbitrary string as name. ``Name server`` generates non-conflict addresses and send to the server. Usually the addresses contain an UDS address for local clients and a TCP address for remote clients. Upon receiving the addresses, the server binds to them and is ready to accept requests from all of them.
- - For client the same rule apply. To connect to a server the client doesn't need to know the protocol-specific addresses the server is bound to. Instead it just asks for the ``name server`` with name string of the server. ``Name server`` can pick up a suitable address of the server and returns to the client: if the server and client locate at the same host, UDS address is sent; otherwise TCP address is sent. Client connects to the server with the particular address received.
+ - There is a daemon called ``name server`` responsible for address allocation and resolution. A server does not need to specify a 'real' address explicitly when bind to addresses. Instead it just register itself to ``name server`` with an arbitrary string as name. ``Name server`` generates non-conflict real addresses and send to the server. Usually the addresses contain an UDS address for local access and a TCP address for remote access. Upon receiving the addresses, the server binds to them and is ready to accept requests from all of them.
+ - For client the same rule apply. To connect to a server the client doesn't need to know the protocol-specific addresses the server is bound to. Instead it just queries the ``name server`` with name of the server. ``Name server`` can pick up a suitable address of the server and returns to the client: if the server and client locate at the same host, UDS address is given; otherwise TCP address is given. Client connects to the server with the particular address received.
 - direct connection: Once client and server is connected, they talk to each other directly without a router in between. This is different from D-Bus which require a daemon to forward every message from one component to another.
-- serializer and deserializer: FDBus is equiped with build-in serializer and deserializer which supports scalar types, string types, complex types, and array of these types and capable to handle most use cases. However, FDBus is not limited to particular serializer/deserializer. 3rd solution such as protobuf,jSON can also be used only if components use the same method to talk with each other.
+- serializer and deserializer: FDBus is equiped with build-in serializer and deserializer which supports scalar types, string types, complex types, and array of these types which meets most of use cases. However, FDBus is not limited to particular serializer/deserializer. 3rd solution such as protobuf,jSON can also be used only if components use the same method to talk with each other.
 
 networking
 -----------
-FDBus supports connection of components at different hosts via network given they are reachable via TCP. A server called ``host server`` is responsible to connect all the hosts together. Only one instance of ``host server`` need to be launched and can be deployed at any host in the network. As mentioned before, another server - ``name server`` is responsible for address resolution. Unlike ``host server``, ``name server`` is deployed at each host. For a host to join FDBus network, the ``name server`` of the host should connect to the ``host server`` to get knowledge of other hosts so that it can resolve name not only for local server, but also for servers distributed at other hosts. Any change such as add or removal of of hosts or appear or disappear of services can be spreaded to the whole network by the ``host server``, keeping all hosts up to date.
+FDBus supports connection of components at different hosts via network given they are reachable via TCP. A daemon called ``host server`` is responsible to link all the hosts together. Only one instance of ``host server`` need to be launched and can be deployed at any host in the network. As mentioned before, another daemon - ``name server`` is responsible for address management. Unlike ``host server``, ``name server`` is deployed at each host. For a host to join FDBus network, the ``name server`` of the host should connect to the ``host server`` to get knowledge of other hosts so that it can resolve server name not only for local server, but also for servers distributed at other hosts. Any change such as add or removal of of hosts or appear or disappear of services can be spreaded to the whole network by the ``host server``, keeping all ``name servers`` up to date.
 
 multiple platform and language
 --------------------------------
@@ -41,9 +48,9 @@ The following platforms are verified to be supported:
 - Windows
 The programming language is C++. For Android, it is also accessable with Java via JNI. One use case is to communicate between server in C++ at QNX and application in Java at Android with wire format being protocol buffer.
 
-Harden security policy
------------------------
-Security become increasingly important for open and sophisticated system. FDBus provides perfect security mechanism to protect the system from illegal invasion. In particular, FDBus performs its security policy by taking advantage of peer credential and token check.
+Enhanced secure policy
+--------------------------
+Security become increasingly important for open and sophisticated system. FDBus provides a robust secure policy to protect the system from illegal invasion. In particular, FDBus performs its secure policy by taking advantage of peer credential and token check.
 
 To control accesses to a server, the interfaces provided by the server is classified into several secure level: clients with particular role can only have access to the interfaces with corresponding secure level. This is done as follows:
 
@@ -61,8 +68,6 @@ If you are familiar with D-Bus, you must be impressed by the d-bus monitor, whic
 - events broadcast
 - information at selected hosts
 - information related to selected servers
-
-Note that not all wire protocols are able to turn message into human-readable format. The build-in serializer/deserializer is one. However, if you are lucky adopting protocol buffer or jSON, you can monitor every details of information on the bus, greatly facilitating development and toubleshoot.
 
 Another tool is for debug trace, just like DLT. Applications can call FDBus trace API to print trace log, which can also be captured and output by ``logsvc``. The following trace level is supported:
 
@@ -134,7 +139,7 @@ The following is description of SOME/IP from `the offical website <http://some-i
 
 ``SOME/IP is an automotive middleware solution that can be used for control messages. It was designed from beginning on to fit devices of different sizes and different operating systems perfectly. This includes small devices like cameras, AUTOSAR devices, and up to head units or telematics devices. It was also made sure that SOME/IP supports features of the Infotainment domain as well as that of other domains in the vehicle, allowing SOME/IP to be used for MOST replacement scenarios as well as more traditional CAN scenarios.``
 
-The advantage of SOME/IP is: being a industry standard, it enable ECUs from different suppliers to talk with each other with the same "language". But the disadvantage is obvious: it tries to fits into embedded MCU with extremely limited resource, which in turn limits its functionality in resource-rich cases such as infotainment. Aiming at a specific field - vehicle limits the growth of open-source community. It is tightly coupled with TCP/UDP networking (uni-cast/multi-cast), but doesn't cover local communication (within the same host).
+The advantage of SOME/IP is: being a industry standard, it enable ECUs from different suppliers to talk with each other with the same "language". But the disadvantage is obvious: it tries to fits into embedded MCU with extremely limited resource, which in turn limits its functionality in resource-rich units such as infotainment. Aiming at a specific field - vehicle limits the growth of open-source community. It is tightly coupled with TCP/UDP networking (uni-cast/multi-cast), and doesn't cover local communication (within the same host).
 
-There is no excellent open-source implementation of SOME/IP. The only one - vsomeip, is very ugly in coding style, abuse of mutex, weird security concept, and poor in overall architecture. In addition, it depends on boost library for asynchronous IO and DLT for logging, which leads to considerable amount of memory consumption.
+There is no excellent open-source implementation of SOME/IP. The only one - vsomeip, is very ugly in coding style, abuse of mutex, weird security concept, and poor in overall architecture. In addition, it depends on boost library for asynchronous IO and DLT for logging, leading to considerable amount of memory consumption.
 
