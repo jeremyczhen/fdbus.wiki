@@ -1,10 +1,10 @@
-FDBus is accessable through Java via JNI. The Java version support the following features:
+FDBus is accessable in Java via JNI. The Java version supports the following features:
 
 - Client and Server
 - Build-in serializer/deserializer
-In brief, it can be regarded as a IPC solution but doesn't support job, worker, timer and watch. Other wire format such as protocol buffer, jSON can be used in addition to the build-in one.
+In brief, it can be regarded as a IPC solution but doesn't support other features of C++ such as job, worker, timer and watch. Wire format such as protocol buffer, jSON can also be supported in addition to the build-in one.
 
-In the follow sections an example will be given on how to write FDBus client/server with Java. Once launched, they can communicate with their C++ counterparts demonstrated in `Programming with FDBus (CPP) <https://github.com/jeremyczhen/fdbus/wiki/Programming-with-FDBus-(CPP)>`_.
+In the follow sections an example will be given on how to write FDBus client/server with Java. They can communicate with their C++ counterparts demonstrated in `Programming with FDBus (CPP) <https://github.com/jeremyczhen/fdbus/wiki/Programming-with-FDBus-(CPP)>`_.
 
 IPC Message Definition
 ========================
@@ -29,7 +29,7 @@ The following code show how to define IPC message with build-in serializer/deser
     public static class CCar implements FdbusParcelable
     {
         /*
-         * Interface should be implemented to serialize data member into
+         * Interface that should be implemented to serialize data member into
          * wire format. "serializer" is the build-in serializer supporting
          * data types the same as its C++ counterpart. For more details
          * please refers to jni/src/java/ipc/fdbus/FdbusSerializer.java
@@ -41,7 +41,7 @@ The following code show how to define IPC message with build-in serializer/deser
             serializer.in32(mPrice);
         }
         /*
-         * Interface should be implemented to deserialize wire format into
+         * Interface that should be implemented to deserialize wire format into
          * data structure. "deserializer" is the build-in deserializer
          * supporting data types the same as its C++ counterpart. For more
          * details please refers to jni/src/java/ipc/fdbus/FdbusDeserializer.java
@@ -53,7 +53,7 @@ The following code show how to define IPC message with build-in serializer/deser
             mPrice = deserializer.out32();
         }
         /*
-         * Interface should be implemented to convert the message into
+         * Interface that should be implemented to convert the message into
          * human-readable string. The function is called when log service
          * is launched to capture FDBus message.
          */
@@ -160,7 +160,7 @@ FDBus Server
         }
         /*
          * implementation of interface function in FdbusServerListener. It is
-         * called when a client is connected. 'sid' uniquely identify session
+         * called when a client is connected. 'sid' uniquely identifies session
          * between server and the client; 'is_first' being true means it is
          * the first connected client.
          */
@@ -170,7 +170,7 @@ FDBus Server
         }
         /*
          * implementation of interface function in FdbusServerListener. It is
-         * called when a client is disconnected. 'sid' uniquely identify session
+         * called when a client is disconnected. 'sid' uniquely identifies session
          * between server and the client; 'is_last' being true means it is
          * the last connected client.
          */
@@ -181,7 +181,7 @@ FDBus Server
 
         /*
          * implementation of interface function in FdbusServerListener. it is
-         * called when a client invoke a method call.
+         * called when a client invokes a method call.
          */
         public void onInvoke(FdbusMessage msg)
         {
@@ -221,7 +221,9 @@ FDBus Server
                     // fill "persons" with data to send
                     ...
                     /*
-                     * Create a builder holding the message and reply to the sender.
+                     * Create a builder holding wire format of the message and reply
+                     * to the sender. Note that for protobuf, FdbusProtoBuilder is used;
+                     * for build-in message, FdbusSimpleBuilder should be used.
                      */
                     FdbusSimpleBuilder builder = new FdbusSimpleBuilder(persons);
                     msg.reply(builder);
@@ -233,7 +235,7 @@ FDBus Server
         }
         /*
          * implementation of interface function in FdbusServerListener. it is
-         * called when a client subscribe a list of events. The purpose of the
+         * called when a client subscribes a list of events. The purpose of the
          * callback is giving a chance for the server to send initial value of
          * the events to the requesting client.
          */
@@ -261,9 +263,9 @@ FDBus Server
                             NFdbExample.ElapseTime et = proto_builder.build();
                             FdbusProtoBuilder builder = new FdbusProtoBuilder(et);
                             /*
-                             * broad value to the requesting client instead of all
-                             * clients subscribed the event. This is to ensure
-                             * only the requesting client is affected.
+                             * FdbusMessage.broadcast() only broads event to the requesting
+                             * client instead of all clients subscribed the event. This is to
+                             * ensure only the client subscribing the event is affected.
                              */
                             msg.broadcast(item.code(), item.topic(), builder);
                         }
@@ -323,11 +325,9 @@ FDBus Server
     public static void main(String[] args)
     {
         /*
-         * initialize FDBus. It should be called before another access
-         * to FDBus. MyFdbusMessageEncoder is used to support customerized
-         * serializer. refer to jni/test/MyFdbusMessageEncoder.java for details
+         * initialize FDBus. It should be called before another access to FDBus
          */
-        Fdbus fdbus = new Fdbus(new MyFdbusMessageEncoder());
+        Fdbus fdbus = new Fdbus();
         MediaServer svr = new MediaServer();
 
         ArrayList<FdbusMediaServer> servers = new ArrayList<FdbusMediaServer>();
@@ -404,7 +404,7 @@ FDBus Client
         }
         /*
          * implementation of interface function in FdbusClientListener. It is
-         * called when connected with the server. 'sid' uniquely identify session
+         * called when connected with the server. 'sid' uniquely identifies session
          * between server and the client.
          */
         public void onOnline(int sid)
@@ -412,7 +412,8 @@ FDBus Client
             System.out.println(mClient.endpointName() + ": onOnline is received.");
             /*
              * Since server is connected, subscribing is guaranteed to be success.
-             * Add events to array one by one and subscribe to the server.
+             * Add events to array one by one with optional 'topic' specified and
+             * subscribe to the server.
              */
             ArrayList<SubscribeItem> subscribe_items = new ArrayList<SubscribeItem>();
             subscribe_items.add(new SubscribeItem(NFdbExample.FdbMediaSvcMsgId.NTF_ELAPSE_TIME_VALUE, "my_filter"));
@@ -421,7 +422,7 @@ FDBus Client
         }
         /*
          * implementation of interface function in FdbusClientListener. It is
-         * called when disconnected with the server. 'sid' uniquely identify session
+         * called when disconnected with the server. 'sid' uniquely identifies session
          * between server and the client.
          */
         public void onOffline(int sid)
@@ -444,8 +445,8 @@ FDBus Client
                 case NFdbExample.FdbMediaSvcMsgId.REQ_METADATA_VALUE:
                 {
                     /*
-                     * This is an example of wire format with protobuf. NFdbExample
-                     * is generated from protobuf idl. msg.byteArray() contain raw
+                     * This is an example of wire format in protobuf. NFdbExample
+                     * is generated from protobuf IDL. msg.byteArray() contain raw
                      * data received from server.
                      */
                     try {
@@ -471,7 +472,10 @@ FDBus Client
                     FdbusDeserializer deserializer = new FdbusDeserializer(msg.byteArray());
                     CPerson[] persons = deserializer.out(new CPerson[deserializer.arrayLength()],
                                                             CPerson.class);
-                    // Since toString() is implemented, the message can be converted to string
+                    /*
+                     * Since toString() is implemented, the message can be converted to
+                     * string in human-readable format
+                     */
                     TextFormatter fmter = new TextFormatter();
                     fmter.format(persons);
                     System.out.println(fmter.stream());
@@ -552,7 +556,7 @@ FDBus Client
             ArrayList<String> usr_data = new ArrayList<String>();
             if (CONFIG_SYNC_INVOKE == 0)
             {
-                // attach a huge user data to check memory leakage
+                // Test code: attach a huge user data to check memory leakage
                 for (int i = 0; i < 10000; ++i)
                 {
                     usr_data.add(new String("a quick fox dump over brown dog " + i));
@@ -567,13 +571,15 @@ FDBus Client
             {
                 /*
                  * invoke server synchronously. It will block until ther server
-                 * reply the method call. The data replied from server is carried
-                 * in 'msg' and is available for processing.
+                 * replies the method call. The data replied from server is carried
+                 * in 'msg' and is available after the synchronous call.
                  */
                 FdbusMessage msg = mClient.invokeSync(NFdbExample.FdbMediaSvcMsgId.REQ_METADATA_VALUE, builder, 0);
                 handleReplyMsg(msg, true);
             }
-            // another method call to test build-in serializer/deserializer
+            /*
+             * another method call to test build-in serializer/deserializer. Refers
+             * to processing of REQ_RAWDATA_VALUE in the server.
             mClient.invokeAsync(NFdbExample.FdbMediaSvcMsgId.REQ_RAWDATA_VALUE, null, null, 0);
         }
     }
@@ -599,11 +605,9 @@ FDBus Client
     public static void main(String[] args)
     {
         /*
-         * initialize FDBus. It should be called before another access
-         * to FDBus. MyFdbusMessageEncoder is used to support customerized
-         * serializer. refer to jni/test/MyFdbusMessageEncoder.java for details
+         * initialize FDBus. It should be called before another access to FDBus.
          */
-        Fdbus fdbus = new Fdbus(new MyFdbusMessageEncoder());
+        Fdbus fdbus = new Fdbus();
         MediaClient clt = new MediaClient();
 
         ArrayList<FdbusMediaClient> clients = new ArrayList<FdbusMediaClient>();
@@ -627,4 +631,3 @@ FDBus Client
         //Thread.sleep(5000000);
     }
  }
-
