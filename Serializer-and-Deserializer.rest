@@ -303,37 +303,45 @@ Build-in Serdes
 ---------------
 FDBus also provides build-in serdes for Java as counterpart of C++ one. Please refers to `jni/src/java/ipc/fdbus/FdbusDeserializer.java` and `jni/src/java/ipc/fdbus/FdbusSerializer.java` for more details. An example of CCar and CPersion can also be found at `jni/test/CPerson.java`. The following table shows the relationship of data type between Java and C++:
 
-+---------------------------------------+----------------------------------------+-------------------------------------+
-|       Java (serializer)               |        Java (deserializer)             |       C++                           |
-+=======================================+========================================+=====================================+
-| FdbusSerializer.in8(int)              | FdbusDeserializer.out8()               | int8_t                              |
-+---------------------------------------+----------------------------------------+-------------------------------------+
-| FdbusSerializer.in16(int)             | FdbusDeserializer.out16()              | int16_t                             |
-+---------------------------------------+----------------------------------------+-------------------------------------+
-| FdbusSerializer.in32(int)             | FdbusDeserializer.out32()              | int32_t                             |
-+---------------------------------------+----------------------------------------+-------------------------------------+
-| FdbusSerializer.in64(int)             | FdbusDeserializer.out64()              | int64_t                             |
-+---------------------------------------+----------------------------------------+-------------------------------------+
-| FdbusSerializer.in8(int[])            | FdbusDeserializer.out8A()              | CFdbParcelableArray<int8_t>         |
-+---------------------------------------+----------------------------------------+-------------------------------------+
-| FdbusSerializer.in16(int[])           | FdbusDeserializer.out16A()             | CFdbParcelableArray<int16_t>        |
-+---------------------------------------+----------------------------------------+-------------------------------------+
-| FdbusSerializer.in32(int[])           | FdbusDeserializer.out32A()             | CFdbParcelableArray<int32_t>        |
-+---------------------------------------+----------------------------------------+-------------------------------------+
-| FdbusSerializer.in64(int[])           | FdbusDeserializer.out64A()             | CFdbParcelableArray<int64_t>        |
-+---------------------------------------+----------------------------------------+-------------------------------------+
-| FdbusSerializer.inBool(boolean)       | FdbusDeserializer.outBool()            | bool                                |
-+---------------------------------------+----------------------------------------+-------------------------------------+
-| FdbusSerializer.inBool(boolean[])     | FdbusDeserializer.outBoolA()           | CFdbParcelableArray<abool>          |
-+---------------------------------------+----------------------------------------+-------------------------------------+
-| FdbusSerializer.inS(String)           | FdbusDeserializer.outS()               | std::string                         |
-+---------------------------------------+----------------------------------------+-------------------------------------+
-| FdbusSerializer.inS(String[])         | FdbusDeserializer.outSA()              | CFdbParcelableArray<std::string>    |
-+---------------------------------------+----------------------------------------+-------------------------------------+
-| FdbusSerializer.in(FdbusParcelable)   | <T> FdbusParcelable out(Class<T>)      | IFdbParcelable                      |
-+---------------------------------------+----------------------------------------+-------------------------------------+
-| FdbusSerializer.in(FdbusParcelable[]) | <T> T[] out(T[] parcelables, Class<T>) | CFdbParcelableArray<IFdbParcelable> |
-+---------------------------------------+----------------------------------------+-------------------------------------+
++---------------------------------------+----------------------------------------+----------------------------------------+
+|       Java (serializer)               |        Java (deserializer)             |                  C++                   |
++=======================================+========================================+========================================+
+| FdbusSerializer.in8(int)              | FdbusDeserializer.out8()               | int8_t                                 |
++---------------------------------------+----------------------------------------+----------------------------------------+
+| FdbusSerializer.in16(int)             | FdbusDeserializer.out16()              | int16_t                                |
++---------------------------------------+----------------------------------------+----------------------------------------+
+| FdbusSerializer.in32(int)             | FdbusDeserializer.out32()              | int32_t                                |
++---------------------------------------+----------------------------------------+----------------------------------------+
+| FdbusSerializer.in64(int)             | FdbusDeserializer.out64()              | int64_t                                |
++---------------------------------------+----------------------------------------+----------------------------------------+
+| FdbusSerializer.in8(int[])            | FdbusDeserializer.out8A()              | CFdbParcelableArray<int8_t>            |
++---------------------------------------+----------------------------------------+----------------------------------------+
+| FdbusSerializer.in16(int[])           | FdbusDeserializer.out16A()             | CFdbParcelableArray<int16_t>           |
++---------------------------------------+----------------------------------------+----------------------------------------+
+| FdbusSerializer.in32(int[])           | FdbusDeserializer.out32A()             | CFdbParcelableArray<int32_t>           |
++---------------------------------------+----------------------------------------+----------------------------------------+
+| FdbusSerializer.in64(int[])           | FdbusDeserializer.out64A()             | CFdbParcelableArray<int64_t>           |
++---------------------------------------+----------------------------------------+----------------------------------------+
+| FdbusSerializer.inBool(boolean)       | FdbusDeserializer.outBool()            | bool                                   |
++---------------------------------------+----------------------------------------+----------------------------------------+
+| FdbusSerializer.inBool(boolean[])     | FdbusDeserializer.outBoolA()           | CFdbParcelableArray<abool>             |
++---------------------------------------+----------------------------------------+----------------------------------------+
+| FdbusSerializer.inS(String)           | FdbusDeserializer.outS()               | std::string                            |
++---------------------------------------+----------------------------------------+----------------------------------------+
+| FdbusSerializer.inS(String[])         | FdbusDeserializer.outSA()              | CFdbParcelableArray<std::string>       |
++---------------------------------------+----------------------------------------+----------------------------------------+
+| FdbusSerializer.in(FdbusParcelable)   | <T> FdbusParcelable out(Class<T>)      | IFdbParcelable                         |
++---------------------------------------+----------------------------------------+----------------------------------------+
+| FdbusSerializer.in(FdbusParcelable[]) | <T> T[] out(T[] parcelables, Class<T>) | CFdbParcelableArray<IFdbParcelable>    |
++---------------------------------------+----------------------------------------+----------------------------------------+
+| FdbusSerializer.in(Byte[])            | Byte[] outBA()                         | CFdbByteArray<S>                       |
+|                                       |                                        +----------------------------------------+
+|                                       |                                        | CFdbByteArrayExt                       |
++---------------------------------------+----------------------------------------+----------------------------------------+
+| FdbusSerializer.in(Byte[][])          | Byte[][] outBAA()                      | CFdbParcelableArray<CFdbByteArray<S>>  |
+|                                       |                                        +----------------------------------------+
+|                                       |                                        | CFdbParcelableArray<CFdbByteArrayExt>  |
++---------------------------------------+----------------------------------------+----------------------------------------+
 
 builder
 --------
