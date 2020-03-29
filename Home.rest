@@ -12,5 +12,7 @@
 
 `FDBus Monitoring and Debugging <https://github.com/jeremyczhen/fdbus/wiki/FDBus-Monitoring-and-Debugging>`_
 
+`FDBus Security <https://github.com/jeremyczhen/fdbus/wiki/FDBus-Security>`_
+
 **Enjoy FDBus and feel free to make contribution!**
 
