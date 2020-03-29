@@ -17,4 +17,10 @@ No security mechanism can work indepedently. An security mechanism has to be bas
 4) The integration of root and system filesystem is guaranteed without malicious tampering
 5) The running system service is trustful, i.e., `name server` and `host server` is the 'real' one
 
-The above assumptions are prerequisite for security of FDBus to work properly. Any security hole in them might leads to failure or degradation in performance of protection by FDBus.
+The above assumptions are prerequisite for security of FDBus to work properly. Any security hole in them might lead to failure or degradation in performance of protection of FDBus.
+
+Attack Model
+==============
+The purpose for FDBus security is to protect server from unauthorized access from clients. The following attack or dangous access might happen and should be avoided:
+
+- a client tries to invoke methods of a server but is not permitted. For example, some method 
