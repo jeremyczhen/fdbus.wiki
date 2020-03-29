@@ -25,7 +25,7 @@ The purpose for FDBus security is to protect server from unauthorized access upo
 
 - a client tries to invoke methods upon a server but its role is not permitted for the access. In this case server should deny the access to avoid possibly damage to the system. An example is: in vehicle a client without privilege is allowed to obtain current speed or gear status but in case it tries to control seats or windows, the access should be denied.
 - a client tries to subscribe events upon a server so that update of the events can be received but its role doesn't permit it to get updated. Similiarly access to the events should also be denied.
-- an unknown host joins the FDBus network with unknown clients at the host trying to access server interface that require special privilege. In this case everything including the `name server` at the host are not trustable
+- an unknown host joins the FDBus network with unknown clients at the host trying to access server interface that require special privilege. In this case everything including the `name server` at the host are not trustable. For example, an attacker connects its own host into FDBus network. This is feasible since FDBus is an open and distributed system. However, there must be access control upon all clients on the host when they are trying to access servers on other hosts.
 
 Security Level
 ================
@@ -49,6 +49,30 @@ Security level of methods or events can be defined by individual server. Now the
 
 Authentication
 =================
-Authentication is the process of knowing "who you are". For FDBus to assign privilege level, first and foremost is to figure out who the client is. In Unix or Linux identity is represented by UID and GID. If two processes are connected with UDS (Unix Domain Socket), UID and GID of process at the othe side can be retrieved as "peer credentials". The credentials obtained from UDS are trustful since they are attached by underlying OS automatically and not influenced by any process.
+Authentication is the process of knowing "who you are". For FDBus to resolve privilege level of a client, first and foremost is to figure out who the client is. In Unix or Linux identity is represented by UID/GID. If two processes are connected with UDS (Unix Domain Socket), UID/GID of the process at the othe side can be retrieved as "peer credentials". The credentials obtained from UDS are trustful since they are attached by underlying OS automatically and not influenced by any process.
 
-However, UDS only 
+However, UDS is only valid within a host. As for inter host communication, TCP socket is used instead but doesn't support "peer credentials". This means in this case identity of client cannot be recognized with its UID/GID. There are two occasions that authentication via TCP is expected:
+
+- identifying privilege level of client: this is the same as UDS: a server still need to know privilege level of a client even the connection is TCP socket and doesn't support "peer credntials". To solve the problem, token is introduced as replacement of UID/GID credentials.
+- identifying privilege level of host: as mentioned before, when a host join a FDBus network (via TCP, of course), it should be authenticated to avoid access to servers on other hosts from an unknown hosts. There are several solutions to this problem, one of which can be MAC address as identity of a host.
+
+Token-Based Privilege Identification
+=====================================
+With UDS a server can extract UID/GID of client to know who the client is; but in case of TCP socket this won't work since UID/GID are unavailable. FDBus's solution is token distribution from `name server`. Here are details.
+
+Step 1: token generation
+--------------------------
+When `name server` receives name registration from a server, it not only allocates real addresses (UDS/TCP addresses), but also generates tokens for the server: each token represents a privilage level. The tokens are dynamic random strings and are too long (can be 258/512/1024... bits) for clients to guess within the duration of a connection. `name server` gives the tokens to the server along with its real addresses. With the tokens in hand server can figure out privilage level of clients in the future.
+
+Step 2: client authentication by name server
+-----------------------------------------------
+The server doesn't authenticate clients directly. Instead clients are authenticated by `name server`. Since every host has its own `name server` and each client on the host is connected with `name server` via UDS for name resolution, `name server` is able to authenticate each client through UID/GID. The authentication involves searching privilege level from per-server configuration file according to the received UID/GID. Since `name server` has already generated tokens for all privilage levels of each server, once privilage level of a client is recognized, it picks out the token with corresponding privilage level and sends to the client along with real address of the server.
+
+step 3: client authentication by the server
+---------------------------------------------
+Once client is connected with the server directly using the real address, it also submits the token to the server as credential. Upon receiving the token, a server matches it with the tokens issued by `name server` at step 1. Since each token represents a privilege level, if a match is found, privilege level of the client is known to the server.
+
+The above procedure works for both UDS and TCP cases since credential is no longer rely on UID/GID, but token instead.
+
+Enforcement of Security Level
+=================================
