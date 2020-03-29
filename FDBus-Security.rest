@@ -1,0 +1,20 @@
+Overview
+============
+As the world becomes increasingly complex and open, more and more attention is paid on secure mechanism for framework to protect the system from invalid invasion and cyber attact. Being a distributed framework, security is always the focus design of consideration for FDBus:
+
+- reliability: based on underlying security mechanism, there should be no vulnerability for attacker to take advantage of
+- flexibility: the security policy should be configurable to fit into different use cases
+- level of protection: the system can be protected at different levels: host, server and API. Each method and event can be configured with access control
+- high performance: the security check should not bring in lots of extra CPU loads and burden the system
+
+Security Assumption
+=======================
+No security mechanism can work indepedently. An security mechanism has to be based on the assumption that a solid fundation has already been laid by underlying security mechanisms. Any vulnerability in underlying mechanisms lead to failure in mechanism above. For FDBus to fulfill its security objective, the following assumptions are made:
+
+1) The operation system is not compromised and is trustful
+2) The IPC (UDS/TCP) is reliable and data is not tampered during transmission
+3) The access control and OS-level authentication is not compromised
+4) The integration of root and system filesystem is guaranteed without malicious tampering
+5) The running system service is trustful, i.e., `name server` and `host server` is the 'real' one
+
+The above assumptions are prerequisite for security of FDBus to work properly. Any security hole in them might leads to failure or degradation in performance of protection by FDBus.
