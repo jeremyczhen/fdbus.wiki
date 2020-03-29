@@ -9,7 +9,7 @@ As the world becomes increasingly complex and open, more and more attention is p
 
 Security Assumption
 =======================
-No security mechanism can work indepedently. An security mechanism has to be based on the assumption that a solid fundation has already been laid by underlying security mechanisms. Any vulnerability in underlying mechanisms lead to failure in mechanism above. For FDBus to fulfill its security objective, the following assumptions are made:
+No security mechanism can work indepedently. An security mechanism has to be based on the assumption that a solid fundation has already been laid by underlying security mechanisms. Any vulnerability in underlying mechanisms leads to failure in mechanism above. For FDBus to fulfill its security objective, the following assumptions are made:
 
 1) The operation system is not compromised and is trustful
 2) The IPC (UDS/TCP) is reliable and data is not tampered during transmission
@@ -21,6 +21,34 @@ The above assumptions are prerequisite for security of FDBus to work properly. A
 
 Attack Model
 ==============
-The purpose for FDBus security is to protect server from unauthorized access from clients. The following attack or dangous access might happen and should be avoided:
+The purpose for FDBus security is to protect server from unauthorized access upon a server from clients. The following attack or dangous access might happen and are focus of interest by FDBus security:
 
-- a client tries to invoke methods of a server but is not permitted. For example, some method 
+- a client tries to invoke methods upon a server but its role is not permitted for the access. In this case server should deny the access to avoid possibly damage to the system. An example is: in vehicle a client without privilege is allowed to obtain current speed or gear status but in case it tries to control seats or windows, the access should be denied.
+- a client tries to subscribe events upon a server so that update of the events can be received but its role doesn't permit it to get updated. Similiarly access to the events should also be denied.
+- an unknown host joins the FDBus network with unknown clients at the host trying to access server interface that require special privilege. In this case everything including the `name server` at the host are not trustable
+
+Security Level
+================
+Methods and events presented by a server can be classified into several security level according to sensitivity or severity of consequence. For example, querying version number or weather informaiton can be regarded as "safe" but retrieving contacts in phone book should not be granted to every requestor since it contains private information. For this purpose a server can devide methods and events into different security level: only accesses from clients with privilege level equal or higher than required security level can be granted, as shown below:
+
++------------------------------------+-------+-------+-------+-------+
+| security level vs. privilege level |   0   |   1   |   2   |   3   |
++====================================+=======+=======+=======+=======+
+|                0                   | grant | grant | grant | grant |
++------------------------------------+-------+-------+-------+-------+
+|                1                   | deny  | grant | grant | grant |
++------------------------------------+-------+-------+-------+-------+
+|                2                   | deny  | deny  | grant | grant |
++------------------------------------+-------+-------+-------+-------+
+|                3                   | deny  | deny  | deny  | grant |
++------------------------------------+-------+-------+-------+-------+
+
+The table above is an example of security configuration. The first row shows privilege level of clients and the first colum represents the security level of methods or events a server provides. The bigger the number is, the higher the level is. For method, **deny** means do not fulfill the request when a client invoke a method; for event, **deny** means subscription of a event is rejected and notification of the event can not be received by the client.
+
+Security level of methods or events can be defined by individual server. Now the question is: how to identify privilege level of a client?
+
+Authentication
+=================
+Authentication is the process of knowing "who you are". For FDBus to assign privilege level, first and foremost is to figure out who the client is. In Unix or Linux identity is represented by UID and GID. If two processes are connected with UDS (Unix Domain Socket), UID and GID of process at the othe side can be retrieved as "peer credentials". The credentials obtained from UDS are trustful since they are attached by underlying OS automatically and not influenced by any process.
+
+However, UDS only 
