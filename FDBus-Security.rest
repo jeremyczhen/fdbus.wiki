@@ -1,15 +1,15 @@
 Overview
 ============
-As the world becomes increasingly complex and open, more and more attention is paid on secure mechanism for framework to protect the system from invalid invasion and cyber attact. Being a distributed framework, security is always the focus design of consideration for FDBus:
+As the world becomes increasingly complex and open, more and more attention is paid on secure mechanism for framework to protect the system from invalid invasion and cyber attack. Being a distributed framework, security is always the focus design of consideration for FDBus:
 
 - reliability: based on underlying security mechanism, there should be no vulnerability for attacker to take advantage of
 - flexibility: the security policy should be configurable to fit into different use cases
-- level of protection: the system can be protected at different levels: host, server and API. Each method and event can be configured with access control
+- level of protection: the system can be protected at different levels: host, server and API. Each method and event in API can be configured with access control
 - high performance: the security check should not bring in lots of extra CPU loads and burden the system
 
 Security Assumption
 =======================
-No security mechanism can work indepedently. An security mechanism has to be based on the assumption that a solid fundation has already been laid by underlying security mechanisms. Any vulnerability in underlying mechanisms leads to failure in mechanism above. For FDBus to fulfill its security objective, the following assumptions are made:
+No security mechanism can work independently. An security mechanism has to be based on the assumption that a solid foundation has already been laid by underlying security mechanisms. Any vulnerability in underlying mechanisms leads to failure in mechanism above. For FDBus to fulfil its security objective, the following assumptions are made:
 
 1) The operation system is not compromised and is trustful
 2) The IPC (UDS/TCP) is reliable and data is not tampered during transmission
@@ -21,15 +21,15 @@ The above assumptions are prerequisite for security of FDBus to work properly. A
 
 Attack Model
 ==============
-The purpose for FDBus security is to protect server from unauthorized access upon a server from clients. The following attack or dangous access might happen and are focus of interest by FDBus security:
+The purpose for FDBus security is to protect server from unauthorized access upon a server from clients. The following attack or dangerous access might happen and are focus of interest by FDBus security:
 
 - a client tries to invoke methods upon a server but its role is not permitted for the access. In this case server should deny the access to avoid possibly damage to the system. An example is: in vehicle a client without privilege is allowed to obtain current speed or gear status but in case it tries to control seats or windows, the access should be denied.
-- a client tries to subscribe events upon a server so that update of the events can be received but its role doesn't permit it to get updated. Similiarly access to the events should also be denied.
+- a client tries to subscribe events upon a server so that update of the events can be received but its role doesn't permit it to get updated. Similarly access to the events should also be denied.
 - an unknown host joins the FDBus network with unknown clients at the host trying to access server interface that require special privilege. In this case everything including the `name server` at the host are not trustable. For example, an attacker connects its own host into FDBus network. This is feasible since FDBus is an open and distributed system. However, there must be access control upon all clients on the host when they are trying to access servers on other hosts.
 
 Security Level
 ================
-Methods and events presented by a server can be classified into several security level according to sensitivity or severity of consequence. For example, querying version number or weather informaiton can be regarded as "safe" but retrieving contacts in phone book should not be granted to every requestor since it contains private information. For this purpose a server can devide methods and events into different security level: only accesses from clients with privilege level equal or higher than required security level can be granted, as shown below:
+Methods and events presented by a server can be classified into several security level according to sensitivity or severity of consequence. For example, querying version number or weather information can be regarded as "safe" but retrieving contacts in phone book should not be granted to every requester since it contains private information. For this purpose a server can divide methods and events into different security level: only accesses from clients with privilege level equal or higher than required security level can be granted, as shown below:
 
 +------------------------------------+-------+-------+-------+-------+
 | security level vs. privilege level |   0   |   1   |   2   |   3   |
@@ -43,30 +43,30 @@ Methods and events presented by a server can be classified into several security
 |                3                   | deny  | deny  | deny  | grant |
 +------------------------------------+-------+-------+-------+-------+
 
-The table above is an example of security configuration. The first row shows privilege level of clients and the first colum represents the security level of methods or events a server provides. The bigger the number is, the higher the level is. For method, **deny** means do not fulfill the request when a client invoke a method; for event, **deny** means subscription of a event is rejected and notification of the event can not be received by the client.
+The table above is an example of security configuration. The first row shows privilege level of clients and the first column represents the security level of methods or events a server provides. The bigger the number is, the higher the level is. For method, **deny** means do not fulfil the request when a client invoke a method; for event, **deny** means subscription of a event is rejected and notification of the event can not be received by the client.
 
 Security level of methods or events can be defined by individual server. Now the question is: how to identify privilege level of a client?
 
 Authentication
 =================
-Authentication is the process of knowing "who you are". For FDBus to resolve privilege level of a client, first and foremost is to figure out who the client is. In Unix or Linux identity is represented by UID/GID. If two processes are connected with UDS (Unix Domain Socket), UID/GID of the process at the othe side can be retrieved as "peer credentials". The credentials obtained from UDS are trustful since they are attached by underlying OS automatically and not influenced by any process.
+Authentication is the process of knowing "who you are". For FDBus to resolve privilege level of a client, first and foremost is to figure out who the client is. In Unix or Linux identity is represented by UID/GID. If two processes are connected with UDS (Unix Domain Socket), UID/GID of the process at the other side can be retrieved as "peer credentials". The credentials obtained from UDS are trustful since they are attached by underlying OS automatically and not influenced by any process.
 
 However, UDS is only valid within a host. As for inter host communication, TCP socket is used instead but doesn't support "peer credentials". This means in this case identity of client cannot be recognized with its UID/GID. There are two occasions that authentication via TCP is expected:
 
-- identifying privilege level of client: this is the same as UDS: a server still need to know privilege level of a client even the connection is TCP socket and doesn't support "peer credntials". To solve the problem, token is introduced as replacement of UID/GID credentials.
+- identifying privilege level of client: this is the same as UDS: a server still need to know privilege level of a client even the connection is TCP socket and doesn't support "peer credentials". To solve the problem, token is introduced as replacement of UID/GID credentials.
 - identifying privilege level of host: as mentioned before, when a host join a FDBus network (via TCP, of course), it should be authenticated to avoid access to servers on other hosts from an unknown hosts. There are several solutions to this problem, one of which can be MAC address as identity of a host.
 
 Token-Based Privilege Identification
 =====================================
-With UDS a server can extract UID/GID of client to know who the client is; but in case of TCP socket this won't work since UID/GID are unavailable. FDBus's solution is token distribution from `name server`. Here are details.
+With UDS a server can extract UID/GID of client to know who the client is; but in case of TCP socket this won't work since UID/GID are unavailable. FDBus's solution is authentication and token distribution by `name server`. Here are details.
 
 Step 1: token generation
 --------------------------
-When `name server` receives name registration from a server, it not only allocates real addresses (UDS/TCP addresses), but also generates tokens for the server: each token represents a privilage level. The tokens are dynamic random strings and are too long (can be 258/512/1024... bits) for clients to guess within the duration of a connection. `name server` gives the tokens to the server along with its real addresses. With the tokens in hand server can figure out privilage level of clients in the future.
+When `name server` receives name registration from a server, it not only allocates real addresses (UDS/TCP addresses), but also generates tokens for the server: each token represents a privilege level. The tokens are dynamic random strings and are too long (can be 258/512/1024... bits) for clients to guess within the duration of a connection. `name server` gives the tokens to the server along with its real addresses. With the tokens in hand server can figure out privilege level of clients if a client holds one of the tokens (in step 3).
 
 Step 2: client authentication by name server
 -----------------------------------------------
-The server doesn't authenticate clients directly. Instead clients are authenticated by `name server`. Since every host has its own `name server` and each client on the host is connected with `name server` via UDS for name resolution, `name server` is able to authenticate each client through UID/GID. The authentication involves searching privilege level from per-server configuration file according to the received UID/GID. Since `name server` has already generated tokens for all privilage levels of each server, once privilage level of a client is recognized, it picks out the token with corresponding privilage level and sends to the client along with real address of the server.
+The server doesn't authenticate clients directly. Instead clients are authenticated by `name server`. Since every host has its own `name server` and each client on the host is connected with `name server` via UDS for name resolution, `name server` is able to authenticate each client through UID/GID. The authentication involves searching privilege level from per-server configuration file according to the received UID/GID. At step 1 `name server` has already generated tokens for all privilege levels of the server. once privilege level of a client is recognized, it picks out the token with corresponding privilege level and sends to the client along with real address of the server.
 
 step 3: client authentication by the server
 ---------------------------------------------
@@ -74,5 +74,25 @@ Once client is connected with the server directly using the real address, it als
 
 The above procedure works for both UDS and TCP cases since credential is no longer rely on UID/GID, but token instead.
 
+```
+                           +-------------+
+         step 1            |             |           step 2
+      /------------------->| Name Server |<------(UID/GID)---------\
+      |        /-----------|             | ---------------\        |
+      |        |           +-------------+                |        |
+      |    real address                             real address   |
+   register  token A                                    token B  resolve
+   request   token B                                      |      request
+      |      token C                                      |        |
+      |        |                                          |        |
+      |        V                                          V        |
++----------------------+         step 3              +-------------------+
+| server  (0: token A) |<----real addr + token B-----| client (token B)  |
+|         (1: token B) |                             | privilege level 1 |
+|         (2: token C) |                             +-------------------+
++----------------------+
+```
+
 Enforcement of Security Level
 =================================
+With all tokens in hand, server is able to figure out privilege level of clients and enforce security check upon requests. When method call is received, server knows security level of the method and check if its security level is higher than privilege level of the client. If true the request is rejected; otherwise the request is accepted. The same rule apply to event: when a client subscribe an event, server knows security level of the event and check if its security level is higher than privilege level of the client. If true the subscription is rejected; otherwise the event can be subscribed.
