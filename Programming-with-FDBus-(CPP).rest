@@ -524,8 +524,12 @@ The following code shows how to create a client to initiate method call upon a s
      * (e.g., the onXXX() functions) run. If not given, the callbacks are running at
      * FDBus context thread (FDB_CONTEXT).
      */
-     CMediaClient client("my_media_client", &main_worker);
-     client.connect("svc://media_client");
+    CMediaClient client("my_media_client", &main_worker);
+    /*
+     * if server binds the same address (server.bind("svc://media_server")),
+     * client and server will be connected after the following call.
+     */
+    client.connect("svc://media_server");
 
      /* convert main thread into worker */
      CBaseWorker background_worker;
