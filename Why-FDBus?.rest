@@ -15,18 +15,18 @@ Worker is a thread running an event loop infinitely. The event loop can to some 
  - readiness for data to be written into file
  - something error in file
  - lose of connection due to file closed by peer
- Like timer, wWatch is also attached to a worker so that events of associated file can be monitored by event loop and handled within the context of the worker.
+ Like timer, Watch is also attached to a worker so that events of associated file can be monitored by event loop and handled within the context of the worker.
 
 IPC
 ----
-The central of FDBus is to glue distributed complements into an organic whole by IPC. The goal includes:
+The central of FDBus is to glue distributed complements into an organic whole by IPC. For this purpose in mind, IPC of FDBus is characterized by:
 
 - easy to use
 - high performance
 - flexible in extension
 - portable across platforms
 - secure and reliable
-Particularly it is characterize by the following features:
+These features are achieved by:
 
 - consistency in local and remote access: IPC might take place within a host or cross host boundary. Whatever it is, the essence is communication between components. FDBus can handle local and remote IPC consistently: a component doesn't need to be aware of where other components resides when talk with them. FDBus makes decision on the most suitable connection between components: if two components are running at the same host, UDS (Unix-Domain Socket) is used (UDS shall be supported by the host); if they are deployed at different hosts, TCP socket will be used.
 - address allocation and naming:
@@ -37,7 +37,7 @@ Particularly it is characterize by the following features:
 
 networking
 -----------
-FDBus supports connection of components at different hosts via network given they are reachable via TCP. A daemon called ``host server`` is responsible to link all the hosts together. Only one instance of ``host server`` need to be launched and can be deployed at any host in the network. As mentioned before, another daemon - ``name server`` is responsible for address management. Unlike ``host server``, ``name server`` is deployed at each host. For a host to join FDBus network, the ``name server`` of the host should connect to the ``host server`` to get knowledge of other hosts so that it can resolve server name not only for local server, but also for servers distributed at other hosts. Any change such as add or removal of of hosts or appear or disappear of services can be spreaded to the whole network by the ``host server``, keeping all ``name servers`` up to date.
+FDBus supports connection of components at different hosts via network given they are connected by TCP network. A daemon called ``host server`` is responsible to link all the hosts together. Only one instance of ``host server`` need to be launched and can be deployed at any host in the network. As mentioned before, another daemon - ``name server`` is responsible for address management. Unlike ``host server``, ``name server`` is deployed at each host. For a host to join FDBus network, the ``name server`` of the host should connect to the ``host server`` to get knowledge of other hosts so that it can resolve server name not only for local server, but also for servers distributed at other hosts. Any change such as add or removal of of hosts or appear or disappear of services can be spreaded to the whole network by the ``host server``, keeping all ``name servers`` up to date.
 
 multiple platform and language
 --------------------------------
