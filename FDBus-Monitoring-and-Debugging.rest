@@ -126,3 +126,63 @@ The services printed not only contains local services, but includes all services
 Listing hosts - lshost
 ========================
 It is similiar to lssvc but doesn't support '-f' option and only list all hosts on FDBus.
+
+Listing clients - lsclt
+========================
+List all connected clients of specified servers. Usually you can list all servers with 'lssvc' to show all servers followed by 'lsclt' to show all clients of specified servers.
+
+**lsclt[ server1][ server2][ server3][ ...]**
+
+Performance and throughput test
+================================
+The two executables: fdbxclient and fdbxserver are designed for performance and throughput test. They work by sending massive raw data between two endpoints and measure throughput/delay between them. Please follow below steps for the test:
+
+ 1) Start 'name_server' (and 'host_server' if they are located at different hosts)
+ 2) Run 'fdbxserver' from a terminal
+ 3) Run 'fdbxclient' from another terminal
+
+At Client side, you will see the following outputs updated per-second:
+
+```
+Avg Data Rate       Inst Data Rate     Avg Trans     Inst Trans Pending Req Failure  Avg Delay   Max Delay
+   102983680 B/s    102983680 B/s   100570 Req/s   100570 Req/s        8      0        251 us       3107 us
+   111312896 B/s    119641088 B/s   108704 Req/s   116837 Req/s      205      0        687 us       8634 us
+   116457472 B/s    126733312 B/s   113728 Req/s   123763 Req/s      202      0       1060 us       8634 us
+   119533568 B/s    128752640 B/s   116732 Req/s   125735 Req/s      959      0       1560 us      15900 us
+   121041715 B/s    127074304 B/s   118204 Req/s   124096 Req/s      204      0       1756 us      15900 us
+   121976149 B/s    126648320 B/s   119117 Req/s   123680 Req/s      213      0       1828 us      15900 us
+   122827337 B/s    127934464 B/s   119948 Req/s   124936 Req/s      207      0       1835 us      15900 us
+   123572224 B/s    128778240 B/s   120676 Req/s   125760 Req/s      208      0       1812 us      15900 us
+   123995932 B/s    127385600 B/s   121089 Req/s   124400 Req/s      212      0       1809 us      15900 us
+   124441395 B/s    128450560 B/s   121524 Req/s   125440 Req/s      475      0       1792 us      15900 us
+   124759691 B/s    127942656 B/s   121835 Req/s   124944 Req/s      206      0       1776 us      15900 us
+```
+
+ - Avg Data Rate: Average data transmission rate since the beginning of test
+ - Inst Data Rate: Rate of data transmission for the last 1 second
+ - Avg Trans: Average request rate since the beginning of the test. It measure how many requests are sent per-second
+ - Inst Trans: Rate of requests for the last 1 second. It measure how many requests are sent per-second
+ - Pending Req: How many requests are sent but not replied. It should not keep increasing during the test
+ - Failure: Number of transmission failure
+ - Avg Delay: Average delay time between sending and receiving of a message since the beginning of test 
+ - Max Delay: Maximum delay time between sending and receiving of a message since the beginning of test
+
+During the test, please pay attention to 'Pending Req'. It should not keep increasing otherwise it means more and more requests are accumulated either at the outlet of the sender or at the receiver ('fdbxserver'). It this happen you shall adjust parameters of 'fdbxclient'.
+
+**fdbxclient[ -b block size][ -s burst size][-d delay][ -u]**
+
+ - -b block size: specify size of date sent for each request. Default: 1024B
+ - -s burst size: specify how many requests are sent in batch for a burst. Default: 16
+ - -d delay: specify delay between two bursts in micro second. Default: 0
+ - -u: if not specified, bi-direction (request-reply) are tested; otherwise only test uni-direction (request). Default: bi-direction
+
+The test procedure is:
+ 1) Continuously send 'burst size' of requests with data size being 'block size'
+ 2) Delay for 'delay' microsecond
+ 3) Keep repeating step 1) and 2)
+
+If 'Pending Req' keep increasing, try to add some delays between each burst or reduce burst size. Once 'Pending Req' become stable, data rate can be measured.
+
+On the contrary, to measure maximum/average delay for 'request-reply' transaction, throughput should be reduced and 'Pending Req' should become 0 during the test. If it is not 0, it means messages are queued due to mass throughput and delay will be increased. Therefore to measure actual delay, set delay to, i.e., 1000 (1ms) and burst size to, i.e., 1 as below:
+
+fdbxclient -d 1000 -s 1
