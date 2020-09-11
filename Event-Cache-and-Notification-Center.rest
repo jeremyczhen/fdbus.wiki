@@ -1,0 +1,41 @@
+Event Cache
+==================
+The purpose of onSubscribe() is to return current value of event upon subscription. Since subscription of event might happen at any time, the event provider (usually the server) has to cache latest value of all events so that they can be retrieved immediately. The following is an example:
+
+.. code-block:: C++
+
+ class CMediaServer : public CBaseServer
+ {
+ ...
+ protected:
+    void onSubscribe(CBaseJob::Ptr &msg_ref)
+    {
+        auto *msg = castToMessage<CFdbMessage *>(msg_ref);
+        const CFdbMsgSubscribeItem *sub_item;
+        /* iterate all event id and feedback one by one */
+        FDB_BEGIN_FOREACH_SIGNAL(msg, sub_item)
+        {
+            FdbMsgCode_t event_code = sub_item->msg_code();
+            const char *filter = "";
+            if (sub_item->has_filter())
+            {
+                filter = sub_item->filter().c_str();
+            }
+            switch (event_code) {
+                case EVENT_1: {
+                     // get current value of EVENT_1
+                     msg->broadcast(...);
+                }
+                break;
+                case EVENT_2: {
+                     // get current value of EVENT_2
+                     msg->broadcast(...);
+                }
+                break;
+                ...
+            }
+        }
+    }
+ };
+
+Another purpose of caching latest value of event is to check if the event is changed by comparing with current value. For performance reason most events are broadcasted on change, which means before broadcasting, previous value shall be available as reference.
