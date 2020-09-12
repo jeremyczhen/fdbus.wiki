@@ -52,7 +52,7 @@ Event cache perfectly solve above problems. Event provider can optionally enable
 
 Since latest value of events are cached, `onSubscribe()` callback is no longer invoked to ask for intervene from user. Instead FDBus is able to retrieve the value and feedback to the subscriber.
 
-Also the 'get()' method is provided by client side to query for current value of event without subscribing it. At server side FDBus can retrieve value from event cache and send back automatically.
+Also the 'get()' method is provided by client side to query for current value of event without subscribing it. At server side FDBus can retrieve value from event cache and send back automatically. At client side a new callback `onGetEvent()` will be called in response to asynchronous reply.
 
 Notification Center
 ======================
@@ -60,8 +60,30 @@ In principle distributed system can meet all requirements on information exchang
 
 Based on event cache FDBus also provides a centralized event distribution server called notification center. It allows endpoints to publish event as well as subscribe notification of the publishment. Published events are cached in notification center so that they can be retrieved and returned in response to query or subscription (initial value reply).
 
+```
+                                /---------publish(code, topic, value)----------\
+                                |    /-------------notify-----------------\    |
+                                V    |                                    |    |
+                           +-------------+                                V    |
+                           |             |                          +---------------+
+      /------------------->| Notification|<--------------------\    |    endpoint   |
+      |        /-----------|   Center    | -----------\        |    +---------------+
+      |        |           +-------------+            |        |
+      |        |                                      |        |
+   publish   notify                                 notify  publish
+ (code, topic) |                                      |   (code, topic)
+      |        |                                      |        |
+      |        |                                      |        |
+      |        V                                      V        |
+   +---------------+                               +---------------+
+   |   endpoint    |                               |    endpoint   |
+   +---------------+                               +---------------+
+```
+
 The following command launch notification center:
 
-Notification 
+**ntfcenter -n name [-p peer1[,peer2][,...]]**
 
-Based on event ache, 
+Notification center is a normal FDBus server and the -n argument specifies the server name. The -p option specify directly connected notificaiton centers when multiple instance of notificaiton centers are deployed (not implemented yet).
+
+Consequently endpoints connected with notificaiton center are normal FDBus clients. Events can subscribed with `subscribe()` when `onOnline()` is triggered; Notification of events can be received via `onBroadcast()`. A new method: publish(event_code, topic, value, always_update) is introduced to publish value of event represented by (event_code, topic) to other endpoints via notification center.
