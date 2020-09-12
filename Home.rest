@@ -14,5 +14,7 @@
 
 `FDBus Security <https://github.com/jeremyczhen/fdbus/wiki/FDBus-Security>`_
 
+`Notification Center <https://github.com/jeremyczhen/fdbus/wiki/Event-Cache-and-Notification-Center>`_
+
 **Enjoy FDBus and feel free to make contribution!**
 
