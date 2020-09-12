@@ -1,6 +1,6 @@
-Event Cache
+Overview
 ==================
-The purpose of onSubscribe() is to return current value of event upon subscription. Since subscription of event might happen at any time, the event provider (usually the server) has to cache latest value of all events so that they can be retrieved immediately. The following is an example:
+The purpose of `CFdbBaseObject::onSubscribe()` is to return current value of event upon subscription. Since subscription of event might happen at any time, the event provider (usually the server) has to cache latest value of all events so that they can be retrieved immediately. The following is an example:
 
 .. code-block:: C++
 
@@ -38,4 +38,30 @@ The purpose of onSubscribe() is to return current value of event upon subscripti
     }
  };
 
-Another purpose of caching latest value of event is to check if the event is changed by comparing with current value. For performance reason most events are broadcasted on change, which means before broadcasting, previous value shall be available as reference.
+Another purpose of caching latest value of event is to check if the event is changed by comparing with new value. For performance reason most events are broadcasted on change, which means before broadcasting, last latest value shall be available as reference.
+
+It is, no double the user can keep a snapshot of latest value of all events. But to facilate the user from coding the common mechanism, a new feature: event cache is added to FDBus.
+
+Event Cache
+=================
+Event cache perfectly solve above problems. Event provider can optionally enable event cache which allocate and manage a piece of memory for each event to store latest streamlined value before brodacasting. Event cache is created and updated under the following two occasion:
+
+1) calling `CFdbBaseObject::initEventCache(event_code, topic, value, always_update)` to create the event cache for event represented by (event_code, topic) and allocate memory to store initial value of the event so that subscribers can obtain the value when subscribing events. `always_update` configure update behavior of the event: if set to false, the event will only be broadcasted if value is changed; otherwise the event will always be broadcasted without regarding to changed or not.
+
+2) when an event is intended to be broadcasted, the `FdbBaseOjbect::broadcast(event_code, topic, value)` will first check if the event cache represented by (event_code, topic) exists. If not, a new cache item is created and memory is allocated to store deserialized value before broadcasting to the subscribers. If exists, the `always_update` flag of the event is checked: if false, current value and value stored in event cache is compared. If no change the event is not broadcasted; otherwise it will be broadcasted. If the flag is true, the event is always broadcasted without comparsion. Whatever the flag is, the event cache is updated to the new value.
+
+Since latest value of events are cached, `onSubscribe()` callback is no longer invoked to ask for intervene from user. Instead FDBus is able to retrieve the value and feedback to the subscriber.
+
+Also the 'get()' method is provided by client side to query for current value of event without subscribing it. At server side FDBus can retrieve value from event cache and send back automatically.
+
+Notification Center
+======================
+In principle distributed system can meet all requirements on information exchange. However, centralized mechanism can still find its advantage in many cases. Centralized system is usually much easy to use than distributed system. It provides a simple solution to distribute global attributes (speed, temperature, battery...) in a centralized way. The MQTT is an example of centralized event distribution system.
+
+Based on event cache FDBus also provides a centralized event distribution server called notification center. It allows endpoints to publish event as well as subscribe notification of the publishment. Published events are cached in notification center so that they can be retrieved and returned in response to query or subscription (initial value reply).
+
+The following command launch notification center:
+
+Notification 
+
+Based on event ache, 
