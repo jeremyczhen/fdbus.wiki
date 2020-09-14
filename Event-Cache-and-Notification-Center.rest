@@ -1,6 +1,6 @@
 Overview
 ==================
-The purpose of `CFdbBaseObject::onSubscribe()` is to return current value of event upon subscription. Since subscription of event might happen at any time, the event provider (usually the server) has to cache latest value of all events so that they can be retrieved immediately. The following is an example:
+The purpose of `CFdbBaseObject::onSubscribe()` is to return current value of event to subscriber. Since subscription of event might happen at any time, the event provider (usually the server) has to cache latest value of all events so that they can be retrieved immediately. The following is an example:
 
 .. code-block:: C++
 
