@@ -1,6 +1,6 @@
 **Welcome to the Fast Distributed Bus (FDBus) wiki!**
 
-**FDBus is an easy-to-use, reliable and powerful framework gluing distributed components into an organic whole. You can refer to the following links as a quick guidence to the FDBus world:**
+**FDBus is an easy-to-use, light weight and high performance IPC framework. You can refer to the following links as a quick guidence to the FDBus world:**
 
 `Why FDBus? <https://github.com/jeremyczhen/fdbus/wiki/Why-FDBus%3F>`_
 
@@ -14,7 +14,7 @@
 
 `FDBus Security <https://github.com/jeremyczhen/fdbus/wiki/FDBus-Security>`_
 
-`Notification Center <https://github.com/jeremyczhen/fdbus/wiki/Event-Cache-and-Notification-Center>`_
+`Event Cache and Notification Center <https://github.com/jeremyczhen/fdbus/wiki/Event-Cache-and-Notification-Center>`_
 
 **Enjoy FDBus and feel free to make contribution!**
 
