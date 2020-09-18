@@ -48,19 +48,21 @@ Event provider can optionally enable event cache which allocate and manage a pie
 
 1) when event provider call `CFdbBaseObject::initEventCache(event_code, topic, value, always_update)`, event cache for event represented by (event_code, topic) is created and memory is allocate to store initial value of the event so that subscribers can obtain it upon subscribing events. `always_update` configure update behavior of the event: if set to false, the event will be broadcasted only if value is changed; otherwise the event will always be broadcasted without regarding to changed or not.
 
-2) when event provider call `FdbBaseOjbect::broadcast(event_code, topic, value)` to broadcast event, it will first check if the event cache represented by (event_code, topic) exists. If not, like initEventCache(), a new cache item is created and memory is allocated to store deserialized value followed by broadcasting to the subscribers. If exists, whether it is broadcasted depends on the `always_update` flag of the event: if false, the event is not broadcasted if it is not changed (by compare with cached value); otherwise it will be broadcasted. If the flag is true, the event is always broadcasted without comparsion. Whatever the flag is, content in the event cache is updated to new value.
+2) when event provider call `FdbBaseOjbect::broadcast(event_code, topic, value)` to broadcast event, it will first check if the event cache represented by (event_code, topic) exists. If not, like initEventCache(), a new cache item is created and memory is allocated to store serialized value followed by broadcasting to the subscribers. If exists, whether it is broadcasted depends on the `always_update` flag of the event: if false, the event is broadcasted on change(by comparing with cached value); otherwise it will be broadcasted unconditionally. After broadcasting, content in the event cache will be updated to latest value.
 
-Since latest value of events are cached, FDBus is able to retrieve the value and feedback to the subscriber when an event is subscribed. Thereby `onSubscribe()` callback will no longer be invoked if event cache is enabled.
+Since latest value of events are cached, FDBus is able to retrieve the value and feedback to the subscriber when an event is subscribed. Thereby `onSubscribe()` callback will no longer be invoked when event cache is enabled.
 
-When event cache is enabled, the `get()` method is available at client side to query for current value of event. At server side FDBus can retrieve value from event cache and send back automatically. At client side a new callback `onGetEvent()` will be called in response to asynchronous reply of the `get` method.
+Another add-on of event cache is the availability of `get()` method at client side to query for current value of event. At server side FDBus can retrieve value from event cache and return automatically. At client side a new callback `onGetEvent()` will be called in response to asynchronous reply of the `get()` method.
 
 Notification Center
 ======================
-Usually distributed system can handle all requirements on information exchange. However, centralized mechanism still holds its advantage in many cases. Centralized system is usually much easy to use than distributed system. It provides a simple solution to distribute global attributes (speed, temperature, battery...) in a centralized way. The MQTT is an example of centralized event distribution system.
+Usually distributed system can deal with all requirements on information exchange. However, centralized mechanism still holds its advantage in many cases. Centralized system is usually much easy to use than distributed system. It provides a simple solution to distribute global attributes (speed, temperature, battery...) in a centralized way. The MQTT is an example of centralized event distribution system.
 
-Based on event cache FDBus also provides a centralized event distribution server called notification center. It allows endpoints to publish event as well as subscribe notification of the publishment. Thanks to event cache, published events are cached in notification center so that they can be retrieved in response to query or subscription (initial value reply).
+Based on event cache FDBus also provides a centralized event distribution server called notification center. It allows endpoints to publish event as well as subscribe notification upon publish. Thanks to event cache, published events are cached in notification center so that they can be retrieved in response to query or subscription (via initial value reply or get()).
 
 ```
+Notification Center with 3 endpoints connected
+
                                 /---------publish(code, topic, value)----------\
                                 |    /-------------notify-----------------\    |
                                 V    |                                    |    |
@@ -80,10 +82,46 @@ Based on event cache FDBus also provides a centralized event distribution server
    +---------------+                               +---------------+
 ```
 
-The following command launch notification center:
+The following command launches notification center:
 
 **ntfcenter -n name [-p peer1[,peer2][,...]]**
 
-Notification center is a normal FDBus server and the -n argument specifies the server name. The -p option specify directly connected notificaiton centers when multiple instance of notificaiton centers are deployed (to be implemented).
+Notification center is a normal FDBus server and the -n argument specifies the server name. The -p option specify interconnected notification centers when multiple instance of notification centers are deployed.
 
-Consequently endpoints connected with notificaiton center are normal FDBus clients of notification center. Events can subscribed with `subscribe()` when `onOnline()` is triggered; Notification of events can be received via `onBroadcast()`. A new method: publish(event_code, topic, value, always_update) is introduced to publish event represented by (event_code, topic) to other endpoints via notification center.
+Consequently endpoints connected with notification center are normal FDBus clients of notification center. Events can subscribed with `subscribe()` when `onOnline()` is triggered; Notification of events can be received via `onBroadcast()`. A new method: publish(event_code, topic, value, always_update) is introduced to publish event represented by (event_code, topic) to other endpoints via notification center. The following is an example of endpoint of notification center:
+
+.. code-block:: C++
+
+ class CNotificationCenterClient : public CBaseClient // an normal client inherited from CBaseClient
+ {
+ protected:
+    // Once NC is online, either subscribe events or publish events
+    void onOnline(FdbSessionId_t sid, bool is_first) {
+        CFdbMsgSubscribeList subscribe_list; 
+        addNotifyItem(subscribe_list, event1, topic1);
+        addNotifyItem(subscribe_list, event2, topic2);
+        subscribeSync(msg_ref, subscribe_list);
+
+        publish(event3, topic3, data);
+        publish(event4, topic4, data);
+
+        get(event5, topic5);
+    }
+    void onOffline(FdbSessionId_t sid, bool is_last) {
+    }
+    void onBroadcast(CBaseJob::Ptr &msg_ref) {
+        // publish of event1, event2 is received here
+    }
+ void onGetEvent(CBaseJob::Ptr &msg_ref) {
+        // reply of event5 is received here 
+    }
+ } 
+ 
+ int main(int argc, char **argv)
+ {
+    FDB_CONTEXT->start();
+    CMediaClient client();
+    client.connect("svc://name_of_notification_center");
+    CBaseWorker background_worker;
+    background_worker ->start(FDB_WORKER_EXE_IN_PLACE);
+ }
