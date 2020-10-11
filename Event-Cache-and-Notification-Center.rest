@@ -56,7 +56,7 @@ Another add-on of event cache is the availability of `get()` method at client si
 
 Notification Center
 ======================
-Usually distributed system can deal with all requirements on information exchange. However, centralized mechanism still holds its advantage in many cases. Centralized system is usually much easy to use than distributed system. It provides a simple solution to distribute global attributes (speed, temperature, battery...) in a centralized way. The MQTT is an example of centralized event distribution system.
+Usually distributed system with Client-Server model can deal with all requirements on information exchange. However, centralized messaging system still possesses its advantage in many cases. Centralized system is usually much easy to use than distributed system. It provides a simple solution to distribute global attributes (speed, temperature, battery...) in a centralized way. The MQTT is an example of centralized event distribution system.
 
 Based on event cache FDBus also provides a centralized event distribution server called notification center. It allows endpoints to publish event as well as subscribe notification upon publish. Thanks to event cache, published events are cached in notification center so that they can be retrieved in response to query or subscription (via initial value reply or get()).
 
