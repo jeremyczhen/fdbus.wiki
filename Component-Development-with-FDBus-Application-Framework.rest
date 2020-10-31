@@ -16,7 +16,16 @@ The CFdbAFComponent::queryService() method is called by component to register ev
                                const CFdbEventDispatcher::CEvtHandleTbl &evt_tbl,
                                CFdbBaseObject::tConnCallbackFn connect_callback = 0);
 
-it
+It first looks for instance of client from a global pool by name of the service 'bus_name'. If the instance is not found, it will create the client, connect to the server and register the client into the pool. Then it registers event handles in 'evt_tbl' and connection handle in 'connect_callback' to the client so that the handles can be invoked at proper occasion. If multiple components call queryService() with the same 'bus_name', which means they intend to connect to the same server, the same client instance in the poool will be retrieved and their own handles are registed to the client.
 
 Offer Service - Sharing FDBus Server
 ========================================
+The CFdbAFComponent::offerService() method is called by component to export service to FDBus:
+
+.. code-block:: C++
+
+    CBaseServer *offerService(const char *bus_name,
+                               const CFdbMsgDispatcher::CMsgHandleTbl &msg_tbl,
+                               CFdbBaseObject::tConnCallbackFn connect_callback = 0);
+
+It first looks for instance of server from a global pool by name of the service 'bus_name'. If the instance is not found, it will create the server, bind to the service name and register the server into the pool. 
