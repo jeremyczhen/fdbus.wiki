@@ -1,0 +1,22 @@
+Introduction
+================
+Thinking about the following case:
+
+Supposing you are architect in charge of development of large application. Natually your application is decomposed to several subsystems and in turn lots of components. Each component is owned by dedicate team who is responsible for design and implementation of the component. For each component the team is plan to create FDBus clients and/or servers to talk with external endpoints. In this case for some common endpoints, each component create a client to connect with them. There will possibly be more than one client to be instantiated and connected with the same server. But actually since the components resides in the same process, actually only one client instance being shared by the components can satisfy.
+
+The FDBus application framework is for this purpose: it allows multiple components to share the same FDBus client and offer the same FDBus service.
+
+Query Service - Sharing FDBus Client
+==========================================
+The CFdbAFComponent::queryService() method is called by component to register event handle upon FDBus Client:
+
+.. code-block:: C++
+
+    CBaseClient *queryService(const char *bus_name,
+                               const CFdbEventDispatcher::CEvtHandleTbl &evt_tbl,
+                               CFdbBaseObject::tConnCallbackFn connect_callback = 0);
+
+it
+
+Offer Service - Sharing FDBus Server
+========================================
