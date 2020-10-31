@@ -40,11 +40,15 @@ The purpose of `CFdbBaseObject::onSubscribe()` is to return current value of eve
 
 Another purpose of caching latest value of event is to check if the event is changed by comparing with new value. For performance reason most events are broadcasted on change, which means before broadcasting, last latest value shall be available as reference.
 
-Technically it is possible for the user ton keep a snapshot of latest values of all events. But to alleviate the user from coding the common mechanism, a new feature: event cache is supported by FDBus.
+Technically it is possible for the user to keep a snapshot of latest values of all events. But to alleviate the user from coding the common mechanism, a new feature: event cache is supported by FDBus.
 
 Event Cache
 =================
-Event provider can optionally enable event cache which allocate and manage a piece of memory for each event to store latest streamlined value before brodacasting. Event cache is created and updated under the following two occasion:
+Event provider can optionally enable event cache which allocate and manage a piece of memory for each event to store latest streamlined value before brodacasting. Calling the following method to enable event cache (usually at server side):
+
+**CFdbBaseObject::enableEventCache(true)**
+
+Cache for individual event is created and updated under the following two cases:
 
 1) when event provider call `CFdbBaseObject::initEventCache(event_code, topic, value, always_update)`, event cache for event represented by (event_code, topic) is created and memory is allocate to store initial value of the event so that subscribers can obtain it upon subscribing events. `always_update` configure update behavior of the event: if set to false, the event will be broadcasted only if value is changed; otherwise the event will always be broadcasted without regarding to changed or not.
 
