@@ -1,6 +1,6 @@
 Introduction
 ==============
-FDBus support two transport protocols: UDS(Unix Domain Socket) for local and TCP for inter-node communication. TCP can guarantee reliability but suffers from high latency as network situation become worsen. Thereby TCP is suitable for message and command which occur not very often but error is not allowed. However for streaming data and cyclic events, certain amount of error is acceptable but sensitive to latency. In this case UDP is the best chose. Since FDBus 5.0 UDP is supported, which enable more type of traffics to be cconveyed through FDBus.
+FDBus support two transport protocols: UDS(Unix Domain Socket) for local and TCP for inter-node communication. TCP can guarantee reliability but suffers from high latency as network situation become worsen. Thereby TCP is suitable for message and command which occur not very often but failure is not tolerable. However for streaming data and cyclic events, certain amount of error is acceptable but very sensitive to latency. In this case UDP is the best chose. Since FDBus 5.0 UDP is supported to enable more type of traffics being transmitted through FDBus.
 
 Enabling UDP
 ==============
