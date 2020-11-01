@@ -16,7 +16,7 @@
 
 `Event Cache and Notification Center <https://github.com/jeremyczhen/fdbus/wiki/Event-Cache-and-Notification-Center>`_
 
-`Support UDP for Low Lateny Data Transmission <https://github.com/jeremyczhen/fdbus/wiki/Support-UDP-for-Low-Lateny-Data-Transmission>`_
+`Using UDP for Low Lateny Data Transmission <https://github.com/jeremyczhen/fdbus/wiki/Using-UDP-for-Low-Lateny-Data-Transmission>`_
 
 `Component Development with FDBus Application Framework <https://github.com/jeremyczhen/fdbus/wiki/Component-Development-with-FDBus-Application-Framework>`_
 
