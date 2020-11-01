@@ -18,5 +18,7 @@
 
 `Support UDP for Low Lateny Data Transmission <https://github.com/jeremyczhen/fdbus/wiki/Support-UDP-for-Low-Lateny-Data-Transmission>`_
 
+`Component Development with FDBus Application Framework <https://github.com/jeremyczhen/fdbus/wiki/Component-Development-with-FDBus-Application-Framework>`_
+
 **Enjoy FDBus and feel free to make contribution!**
 
