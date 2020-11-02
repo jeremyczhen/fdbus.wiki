@@ -2,13 +2,13 @@ Introduction
 ================
 Thinking about the following case:
 
-Supposing you are architect in charge of development of large application. Natually your application is decomposed to several subsystems and in turn lots of components. Each component is owned by dedicate team who is responsible for design and implementation of the component. For each component the team is plan to create FDBus clients and/or servers to talk with external endpoints. In this case for some common endpoints, each component create a client to connect with them. There will possibly be more than one client being instantiated and connected with the same server. Since the components resides in the same process, actually the best solution is to create only single instance and share it by multiple components.
+Supposing you are architect in charge of development of large application. Natually your application is decomposed to several subsystems and in turn lots of components. Each component is owned by dedicate team who is responsible for design and implementation of the component. For each component the team plans to create FDBus clients and/or servers to talk with external endpoints. The problem is: for some common endpoints, each component create a client to connect with them. There might be more than one client being instantiated and connected with the same server. Since the components reside in the same process, actually the best solution is to create single instance and share it by multiple components.
 
 The FDBus application framework is for this purpose: it allows multiple components to share the same FDBus client and offer the same FDBus service.
 
 Query Service - Sharing FDBus Client
 ==========================================
-The `CFdbAFComponent::queryService()` method is called by component to register event handle upon FDBus Client:
+The `CFdbAFComponent::queryService()` method is called by component to register event handles to a FDBus Client:
 
 .. code-block:: C++
 
@@ -16,11 +16,11 @@ The `CFdbAFComponent::queryService()` method is called by component to register 
                                const CFdbEventDispatcher::CEvtHandleTbl &evt_tbl,
                                CFdbBaseObject::tConnCallbackFn connect_callback = 0);
 
-It first looks for instance of client from a global pool by name of the service `bus_name`. If the instance is not found, a new client is created, connected to the server and registered into the pool. Then event handles in `evt_tbl` and connection handle in `connect_callback` are registered to the client so that the handles can be invoked at proper occasion. If multiple components call `queryService()` with the same `bus_name`, which means they intend to connect to the same server, the existing client instance in the pool will be retrieved without creating a new one and their own handles are registed to the client. `evt_tbl` contains a list of handles that will be called when associated event is broadcasted from server; `connect_callback` will be called when connected to server (online) or connection is dropped (offline).
+It first looks for instance of client from a global pool by name of the service `bus_name`. If the instance is not found, a new client is created, connected to the server and registered into the pool. Then event handles in `evt_tbl` and connection handle in `connect_callback` are registered to the client so that the handles can be invoked at proper occasions. If multiple components call `queryService()` with the same `bus_name`, which means they intend to connect to the same server, the existing client instance in the pool will be retrieved without creating a new one and their own handles are registed to the client. `evt_tbl` contains a list of handles that will be called when associated event is broadcasted from server; `connect_callback` will be called when connected to server (online) or connection is dropped (offline).
 
 Offer Service - Sharing FDBus Server
 ========================================
-The `CFdbAFComponent::offerService()` method is called by component to export service to FDBus:
+The `CFdbAFComponent::offerService()` method is called by component to export a service to FDBus:
 
 .. code-block:: C++
 
@@ -28,7 +28,7 @@ The `CFdbAFComponent::offerService()` method is called by component to export se
                                const CFdbMsgDispatcher::CMsgHandleTbl &msg_tbl,
                                CFdbBaseObject::tConnCallbackFn connect_callback = 0);
 
-It first looks for instance of server from a global pool by name of the service `bus_name`. If the instance is not found, a new server is created, bound to the service name and registered into the pool. Then the message handles in `msg_tbl` and connection handle in `connect_callback` are registered to the server so that the handles can be invoked at proper occasion. If multiple components call `offerService()` with the same `bus_name`, which means they intend to export to the same server, the existing server instance in the pool will be retrieved without creating a new one and their own handles are registed to the server. `msg_tbl` contains a list of handles that will be called when `invoke()` or `send()` is called by clients; `connect_callback` will be called when a client is connected (online) or connection of a client is dropped (offline). Please note that only one component can register handle of the same message and multiple component can handle different message of the same server.
+It first looks for instance of server from a global pool by name of the service `bus_name`. If the instance is not found, a new server is created, bound to the service name and registered into the pool. Then the message handles in `msg_tbl` and connection handle in `connect_callback` are registered to the server so that the handles can be invoked at proper occasions. If multiple components call `offerService()` with the same `bus_name`, which means they intend to export to the same server, the existing server instance in the pool will be retrieved without creating a new one and their own handles are registered to the server. `msg_tbl` contains a list of handles that will be called when `invoke()` or `send()` is called by clients; `connect_callback` will be called when a client is connected (online) or connection of a client is dropped (offline). Please note that only one component can register handle of the same message and multiple components can handle different message of the same server. On the other hand each component can have its own connection handle registered.
 
 Summary
 =========
