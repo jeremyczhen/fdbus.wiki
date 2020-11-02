@@ -6,11 +6,11 @@ Enabling UDP
 ==============
 By default UDP is not enabled. All data is transmitted through either TCP or UDS. To enable the third option - UDP, the following method should be called at both client and server:
 
-**CFdbBaseObject::enableUDP(true)**
+**CFdbBaseObject::enableUDP(true);**
 
 Sending Data via UDP
 =====================
-Since UDP is not connection-oriented, it is not intended for request-reply pair which rely on reliable communication channel to fulfill the whole transaction. UDP is designed for single-direction transmittion such as one-way request (send()) and broadcast (broadcast()).
+Since UDP is not connection-oriented, it is not intended for request-reply model which relies on reliable communication channel to fulfil the whole transaction. UDP is designed for single-direction transmission such as one-way request (send()) and broadcast (broadcast()).
 
 one-way request (send())
 -------------------------
@@ -18,8 +18,8 @@ one-way request (send())
 
 broadcast
 -----------
-`CFdbBaseObject::broadcast()` family is used to broad events to subscribed clients. Similiar to `send()`, the `fast` argument is added for UDP selection. Client also doesn't care about which underlying protocol is used and processes events in the same way as UDS/TCP.
+`CFdbBaseObject::broadcast()` family is used to broad events to subscribed clients. Similar to `send()`, the `fast` argument is added for UDP selection. Client also doesn't care about which underlying protocol is used and processes events in the same way as UDS/TCP.
 
 Summary
 =========
-For `CFdbBaseObject::send()` and `CFdbBaseObject::broadcast()`, both TCP and UDP protocol are supported. A new argument `fast` is added to control which one is uded. This gives application developer great flexibility to transmit data according to characteristics of its content.
+For `CFdbBaseObject::send()` and `CFdbBaseObject::broadcast()`, both TCP and UDP protocol are supported. A new argument `fast` is added to control which one is used. This gives application developer great flexibility to transmit data according to characteristics of its content.
