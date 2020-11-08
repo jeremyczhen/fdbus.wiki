@@ -37,7 +37,7 @@ When connection between client and server drops out due to something error, this
 
 **CBaseEndpoint::enableReconnect(true)**
 
-Feature 2: UDP for Event Broadcast or Single-Way Transaction
+Feature 3: UDP for Event Broadcast or Single-Way Transaction
 =============================================================
 If two endpoints are located at different host, FDBus allow event broadcast or single-way transaction via UDP but by default it is disabled. In this case all data are transmitted with TCP even the `fast` arguement of `send()` or `broadcast()` methods are true. For details please refers to `Using UDP for Low Lateny Data Transmission <https://github.com/jeremyczhen/fdbus/wiki/Using-UDP-for-Low-Lateny-Data-Transmission>`_. Calling the following method at client or server side to enable the UDP channel:
 
@@ -45,13 +45,13 @@ If two endpoints are located at different host, FDBus allow event broadcast or s
 
 Only if this feature is enabled the `fast` arguement can take effect.
 
-Feature 3: Event Cache
+Feature 4: Event Cache
 ========================
 Event cache allow server to cache latest value of events in RAM so that it can be retrieved and returned immediately when client subscribes the notification or get current value of the event. For details please refers to `Event Cache and Notification Center <https://github.com/jeremyczhen/fdbus/wiki/Event-Cache-and-Notification-Center>`_. By default the feature is disabled and latest value of events is not cached. To enable the feature calling the following method:
 
 **CBaseEndpoint::enableEventCache(true)**
 
-Feature 4: Event Publisher and Event Router
+Feature 5: Event Publisher and Event Router
 =============================================
 Event publisher is an interesting feature: it allows a client to control event broadcast of a server like below:
 
