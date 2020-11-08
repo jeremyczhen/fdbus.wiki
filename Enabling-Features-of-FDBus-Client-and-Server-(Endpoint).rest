@@ -51,14 +51,22 @@ Event cache allow server to cache latest value of events in RAM so that it can b
 
 **CBaseEndpoint::enableEventCache(true)**
 
-Feature 5: Event Publisher and Event Router
-=============================================
-Event publisher is an interesting feature: it allows a client to control event broadcast of a server like below:
+Feature 5: Event Router
+========================
+Event router is an interesting feature: it allows a client to control event broadcast of another server as below:
 
 1) client A connects with server A
 
 2) client A call `publish(event_ode, topic, data)` to send broadcast request of a event to server A
 
-3) Server A broadcast the received event (code, topic, data) to clients registered the event on behalf client A
+3) Server A broadcast the received event (code, topic, data) on behalf client A.
 
+The feature is enabled with the following method:
 
+**CBaseEndpoint::enableEventRouter(true)**
+
+Once enabled, for a server, some clients can be event producers and some can be event consumer, and the server acts as a central router. In conjunction with event cache mentioned above, every server becomes a notification center natually. Actually you will find the implementation of notification center (in `main_nc.cpp`) very simple: it just create a server with event cache and event router enabled.
+
+Multiple event routers can be connected to form a cascaded network just like routers in internet. Calling `CBaseEndpoint::addPeerRouter()` to connect a router with another. If two router is onnected, publish request upon a router will be forwarded to connected routers. In the future route table is planned to control which events are forwarded to which routers. In a huge network you can deploy several event routers at different host to broadcast most events locally and configure the route table to allow some events forwarded to routers of other hosts.
+
+Event router is also user during development: you can simulate occurrence of an event and force a server to broadcast the event by publishing the event to the server.
