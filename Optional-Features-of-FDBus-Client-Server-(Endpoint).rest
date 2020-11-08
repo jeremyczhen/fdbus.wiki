@@ -47,5 +47,18 @@ Only if this feature is enabled the `fast` arguement can take effect.
 
 Feature 3: Event Cache
 ========================
+Event cache allow server to cache latest value of events in RAM so that it can be retrieved and returned immediately when client subscribes the notification or get current value of the event. For details please refers to `Event Cache and Notification Center <https://github.com/jeremyczhen/fdbus/wiki/Event-Cache-and-Notification-Center>`_. By default the feature is disabled and latest value of events is not cached. To enable the feature calling the following method:
+
+**CBaseEndpoint::enableEventCache(true)**
+
+Feature 4: Event Publisher and Event Router
+=============================================
+Event publisher is an interesting feature: it allows a client to control event broadcast of a server like below:
+
+1) client A connects with server A
+
+2) client A call `publish(event_ode, topic, data)` to send broadcast request of a event to server A
+
+3) Server A broadcast the received event (code, topic, data) to clients registered the event on behalf client A
 
 
