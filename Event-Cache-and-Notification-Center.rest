@@ -106,6 +106,8 @@ Consequently endpoints connected with notification center are normal FDBus clien
         addNotifyItem(subscribe_list, event2, topic2);
         subscribeSync(msg_ref, subscribe_list);
 
+        // produce and publish data: the data published will be broadcasted
+        // by notification center so that consumers can receive the data
         publish(event3, topic3, data);
         publish(event4, topic4, data);
 
@@ -114,7 +116,7 @@ Consequently endpoints connected with notification center are normal FDBus clien
     void onOffline(FdbSessionId_t sid, bool is_last) {
     }
     void onBroadcast(CBaseJob::Ptr &msg_ref) {
-        // publish of event1, event2 is received here
+        // publish of event1, event2 is received here (published by other producer)
     }
  void onGetEvent(CBaseJob::Ptr &msg_ref) {
         // reply of event5 is received here 
@@ -129,3 +131,4 @@ Consequently endpoints connected with notification center are normal FDBus clien
     CBaseWorker background_worker;
     background_worker ->start(FDB_WORKER_EXE_IN_PLACE);
  }
+
