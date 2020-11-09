@@ -90,7 +90,19 @@ The following command launches notification center:
 
 **ntfcenter -n name [-p peer1[,peer2][,...]]**
 
-Notification center is a normal FDBus server and the -n argument specifies the server name. The -p option specify interconnected notification centers when multiple instance of notification centers are deployed.
+Notification center is a normal FDBus server and the -n argument specifies the server name. The -p option specify interconnected notification centers when multiple instance of notification centers are deployed. This is similar to router of internet: a router not only serve for route of local events, it is also able to forward events to other routes so that the events can spread to the whole network.
+
+```
+ +----------+             +--------+          +--------+          +----------+
+ | endpoint |-------------|   NC   |----------|   NC   |----------| endpoint |
+ +----------+             +--------+          +--------+          +----------+
+                              ^                   ^
+                              |                   |
+                        +----------+        +----------+
+                        | endpoint |        | endpoint |
+                        +----------+        +----------+
+
+```
 
 Consequently endpoints connected with notification center are normal FDBus clients of notification center. Events can subscribed with `subscribe()` when `onOnline()` is triggered; Notification of events can be received via `onBroadcast()`. A new method: publish(event_code, topic, value, always_update) is introduced to publish event represented by (event_code, topic) to other endpoints via notification center. The following is an example of endpoint of notification center:
 
