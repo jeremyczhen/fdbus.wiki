@@ -4,7 +4,7 @@ Feature 1: Message Timestamp
 ============================
 Sometimes you suffer from messages taking long time to reach its destination and intend to track the time they takes at each stage. FDBus allow attaching timestamp to each message to find out who is the culprit blocking the message for long time. By default timestamp is not recorded. You can call the following method to enable the timestamp immediately after creating of a endpoint:
 
-**CFdbBaseObject::enableTimeStamp(true)**
+**CFdbBaseObject::enableTimeStamp(true);**
 
 Note that CFdbBaseObject is base class of CBaseClient/CBaseServer. If enabled, timestamps are added to each message initiate by the endpoint and can be retrieved at receive side using the following code:
 
@@ -19,7 +19,7 @@ Note that CFdbBaseObject is base class of CBaseClient/CBaseServer. If enabled, t
 - time_c2s: the time taken from client sending a message to server receiving a message
 - time_s2r: the time taken from server receiving a message to server replying the message
 - time_r2c: the time taken from server replying the message to the client receiving the reply
-- total: the sum of time_c2s + time_s2r + time_r2c
+- time_total: the sum of time_c2s + time_s2r + time_r2c
 
 The following diagram shows the different stage of timestamp:
 
@@ -35,21 +35,23 @@ Feature 2: Reconnection upon Dropping out
 ==========================================
 When connection between client and server drops out due to something error, this option give the client a chance to initiate reconnection to server, in the hope to fix the failure. Calling the following method at client side enable this feature:
 
-**CBaseEndpoint::enableReconnect(true)**
+**CBaseEndpoint::enableReconnect(true);**
 
 Feature 3: UDP for Event Broadcast or Single-Way Transaction
 =============================================================
-If two endpoints are located at different host, FDBus allow event broadcast or single-way transaction via UDP but by default it is disabled. In this case all data are transmitted with TCP even the `fast` argument of `send()` or `broadcast()` methods are true. For details please refers to `Using UDP for Low Latency Data Transmission <https://github.com/jeremyczhen/fdbus/wiki/Using-UDP-for-Low-Lateny-Data-Transmission>`_. Calling the following method at client or server side to enable the UDP channel:
+If two endpoints are located at different host, FDBus allow event broadcast or single-way transaction through UDP but by default it is disabled. Thereby all data are transmitted with TCP even the `fast` argument of `send()` or `broadcast()` methods are true. For details please refers to `Using UDP for Low Latency Data Transmission <https://github.com/jeremyczhen/fdbus/wiki/Using-UDP-for-Low-Lateny-Data-Transmission>`_. Calling the following method at client or server side to enable data transmission through UDP:
 
-**CBaseEndpoint::enableUDP(true)**
+**CBaseEndpoint::enableUDP(true);**
 
-Only if this feature is enabled the `fast` argument can take effect.
+Only if this feature is enabled the `fast` argument of `send()` or `broadcast()` can take effect.
 
 Feature 4: Event Cache
 ========================
-Event cache allow server to cache latest value of events in RAM so that it can be retrieved and returned immediately when client subscribes the notification or get current value of the event. For details please refers to `Event Cache and Notification Center <https://github.com/jeremyczhen/fdbus/wiki/Event-Cache-and-Notification-Center>`_. By default the feature is disabled and latest value of events is not cached. To enable the feature calling the following method:
+Event cache allows server to cache latest value of events in memory so that it can be retrieved and returned immediately when client subscribes the notification or get current value of the event. For details please refers to `Event Cache and Notification Center <https://github.com/jeremyczhen/fdbus/wiki/Event-Cache-and-Notification-Center>`_. By default the feature is disabled and latest value of events is discarded. To enable the feature calling the following method:
 
-**CBaseEndpoint::enableEventCache(true)**
+**CBaseEndpoint::enableEventCache(true);**
+
+Note that since cache is located in memory, if there are lots of events or data size of events are huge, memory usage will be increased.
 
 Feature 5: Event Router
 ========================
@@ -61,11 +63,13 @@ Event router is an interesting feature: it allows a client to control event broa
 
 3) Server A broadcast the received event (code, topic, data) on behalf client A.
 
+4) Clients B, C, D... who subscribed the event will be notified with the event.
+
 The feature is enabled with the following method:
 
-**CBaseEndpoint::enableEventRouter(true)**
+**CBaseEndpoint::enableEventRouter(true);**
 
-Once enabled, for a server, some clients can be event producers and some can be event consumer, and the server itself acts as a central router. In conjunction with event cache mentioned above, every server becomes a notification centre naturally. Actually you will find the implementation of notification centre (in `main_nc.cpp`) very simple: it just create a server with event cache and event router enabled.
+Once enabled, for a server, some clients can be event producer and some can be event consumer, and the server itself acts as a central router. In conjunction with event cache mentioned above, every server becomes a notification centre naturally. Actually you will find the implementation of notification centre (in `main_nc.cpp`) very simple: it just creates a server with event cache and event router enabled.
 
 Multiple event routers can be connected to form a cascaded network just like routers in internet. Calling `CBaseEndpoint::addPeerRouter()` to connect a router with another. If two routers are connected, publish request upon a router will be forwarded to connected routers. In the future route table is planned to control which events are forwarded to which routers. In a huge network you can deploy several event routers at different host to broadcast most events locally and configure the route table to allow some events forwarded to routers of other hosts.
 
