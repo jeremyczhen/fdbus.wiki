@@ -1,8 +1,8 @@
-There are several features that are disabled by default but sometimes very useful if enabled. This article gives an overview of the features and you can selectively enable or disable them to fulfill specific requirements.
+There are several features that are disabled by default but sometimes very useful if enabled. This article gives an overview of the features and you can selectively enable or disable them to fulfil specific requirements.
 
 Feature 1: Message Timestamp
 ============================
-Sometimes you suffer from messages taking long time to reach its destination and intend to track the time they takes at each stage. FDBus allow attaching timestamp to each message to find out who is the culprit blocking the message for long time. By default timestamp is not reorded. You can call the following method to enable the timestamp immediately after creating of a endpoint:
+Sometimes you suffer from messages taking long time to reach its destination and intend to track the time they takes at each stage. FDBus allow attaching timestamp to each message to find out who is the culprit blocking the message for long time. By default timestamp is not recorded. You can call the following method to enable the timestamp immediately after creating of a endpoint:
 
 **CFdbBaseObject::enableTimeStamp(true)**
 
@@ -17,7 +17,7 @@ Note that CFdbBaseObject is base class of CBaseClient/CBaseServer. If enabled, t
     CFdbMessage::parseTimestamp(msg->metadata(), time_c2s, time_s2r, time_r2c, time_total);
 
 - time_c2s: the time taken from client sending a message to server receiving a message
-- time_s2r: the time taken from server receiving a messate to server replying the message
+- time_s2r: the time taken from server receiving a message to server replying the message
 - time_r2c: the time taken from server replying the message to the client receiving the reply
 - total: the sum of time_c2s + time_s2r + time_r2c
 
@@ -39,11 +39,11 @@ When connection between client and server drops out due to something error, this
 
 Feature 3: UDP for Event Broadcast or Single-Way Transaction
 =============================================================
-If two endpoints are located at different host, FDBus allow event broadcast or single-way transaction via UDP but by default it is disabled. In this case all data are transmitted with TCP even the `fast` arguement of `send()` or `broadcast()` methods are true. For details please refers to `Using UDP for Low Lateny Data Transmission <https://github.com/jeremyczhen/fdbus/wiki/Using-UDP-for-Low-Lateny-Data-Transmission>`_. Calling the following method at client or server side to enable the UDP channel:
+If two endpoints are located at different host, FDBus allow event broadcast or single-way transaction via UDP but by default it is disabled. In this case all data are transmitted with TCP even the `fast` argument of `send()` or `broadcast()` methods are true. For details please refers to `Using UDP for Low Latency Data Transmission <https://github.com/jeremyczhen/fdbus/wiki/Using-UDP-for-Low-Lateny-Data-Transmission>`_. Calling the following method at client or server side to enable the UDP channel:
 
 **CBaseEndpoint::enableUDP(true)**
 
-Only if this feature is enabled the `fast` arguement can take effect.
+Only if this feature is enabled the `fast` argument can take effect.
 
 Feature 4: Event Cache
 ========================
@@ -65,8 +65,20 @@ The feature is enabled with the following method:
 
 **CBaseEndpoint::enableEventRouter(true)**
 
-Once enabled, for a server, some clients can be event producers and some can be event consumer, and the server acts as a central router. In conjunction with event cache mentioned above, every server becomes a notification center natually. Actually you will find the implementation of notification center (in `main_nc.cpp`) very simple: it just create a server with event cache and event router enabled.
+Once enabled, for a server, some clients can be event producers and some can be event consumer, and the server itself acts as a central router. In conjunction with event cache mentioned above, every server becomes a notification centre naturally. Actually you will find the implementation of notification centre (in `main_nc.cpp`) very simple: it just create a server with event cache and event router enabled.
 
-Multiple event routers can be connected to form a cascaded network just like routers in internet. Calling `CBaseEndpoint::addPeerRouter()` to connect a router with another. If two router is onnected, publish request upon a router will be forwarded to connected routers. In the future route table is planned to control which events are forwarded to which routers. In a huge network you can deploy several event routers at different host to broadcast most events locally and configure the route table to allow some events forwarded to routers of other hosts.
+Multiple event routers can be connected to form a cascaded network just like routers in internet. Calling `CBaseEndpoint::addPeerRouter()` to connect a router with another. If two routers are connected, publish request upon a router will be forwarded to connected routers. In the future route table is planned to control which events are forwarded to which routers. In a huge network you can deploy several event routers at different host to broadcast most events locally and configure the route table to allow some events forwarded to routers of other hosts.
+
+```
+ +--------+                 +--------+          +--------+          +--------+
+ | client |-----------------| router |----------| router |----------| client |
+ +--------+                 +--------+          +--------+          +--------+
+                                ^                   ^
+                                |                   |
+                            +--------+          +--------+
+                            | client |          | client |
+                            +--------+          +--------+
+
+```
 
 Event router is also user during development: you can simulate occurrence of an event and force a server to broadcast the event by publishing the event to the server.
