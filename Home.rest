@@ -20,5 +20,7 @@
 
 `Component Development with FDBus Application Framework <https://github.com/jeremyczhen/fdbus/wiki/Component-Development-with-FDBus-Application-Framework>`_
 
+`Enabling Features of FDBus Client and Server (Endpoint) <https://github.com/jeremyczhen/fdbus/wiki/Enabling-Features-of-FDBus-Client-and-Server-(Endpoint)>`_
+
 **Enjoy FDBus and feel free to make contribution!**
 
