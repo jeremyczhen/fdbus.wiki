@@ -86,3 +86,15 @@ Multiple event routers can be connected to form a cascaded network just like rou
 ```
 
 Event router is also user during development: you can simulate occurrence of an event and force a server to broadcast the event by publishing the event to the server.
+
+Feature 6: Watchdog
+====================
+Watchdog is enabled by either of the following method:
+
+**CFdbBaseObject::enableWatchdog(true);**
+
+or
+
+**CFdbBaseObject::startWatchdog(int32_t interval, int32_t max_retries)**
+
+Usually watchdog is enabled at server side to monitor healthy status of all connected clients by sending heartbeat between clients and server periodically. Please refer to `High Avaliability: Watchdog and Heart Beat <https://github.com/jeremyczhen/fdbus/wiki/High-Avaliability:-Watchdog-and-Heart-Beat>`_
