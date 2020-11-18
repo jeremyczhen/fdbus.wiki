@@ -1,0 +1,45 @@
+Introduction
+================
+Availability become more and more critical as more and more vehicle-related functions are integrated into single domain. Watchdog and heart beat are effective measures to ensure high availability. FDBus is equipped with built-in watchdog which sends heart beat between endpoints as keep-alive signal. Typically heart beat is initiated by server endpoint and the connected client endpoints will bounce back in response ASAP to show they are still alive. In addition to starting heart beat by individual server, the `Name server` can act as global watchdog to monitor all FDBus components they are all connected with `name server` as clients.
+
+Name Server as Global Watchdog
+=================================
+Each system (QNX/Linux/Windows...) is deployed with a `name server` responsible for service name resolution. Thereby each process in a system is connected with `name server` as a client to request service of `name server`. If enabled, a watchdog can be started by `name server`to maintain heart beat with the clients and monitor the availability of them. If a client fails to response within certain time limitation, the client is regarded as 'abnormal' and lead to a death signal broadcasted by `name server`. An 'super monitor' can subscribe the death signal and take proper measure upon receiving of the signal like restarting the non-responsive client.
+
+```
+                                                                              +----------+
+                                                            /---heart beat----| client 1 |
+        /----------------monitor----------------\           |                 +----------+
+        |                                       |           |
++-------+-------+                        +------V------+    /                 +----------+
+| super monitor |<------death signal-----| name server |--------heart beat----| client 2 |
++---------------+                        +-------------+    \                 +----------+
+                                                            |
+                                                            |                 +----------+
+                                                            \---heart beat----| client N |
+                                                                              +----------+
+
+```
+
+The following code is implemented by `super monitor` to subscribe and handle 'heart failure' of clients:
+
+.. code-block:: C++
+
+ int main(int argc, char **argv)
+ {
+     FDB_CONTEXT->start();
+     // pass a lambda which will be called once death of client is detected by name server
+     FDB_CONTEXT->registerNsWatchdogListener([](const tNsWatchdogList &dropped_list)
+         {
+             for (auto it = dropped_list.begin(); it != dropped_list.end(); ++it)
+             {
+                 FDB_LOG_F("Error!!! Endpoint drops - name: %s, pid: %d\n", it->mClientName.c_str(), it->mPid);
+                 // Do something upon the process represented by its pid in it->mPid.
+             }
+         });
+     }
+ }
+
+Generic Watchdog in Server
+=============================
+Watchdog of `name server` is just an implementation of 
