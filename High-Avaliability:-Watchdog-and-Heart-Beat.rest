@@ -1,6 +1,6 @@
 Introduction
 ================
-Availability become more and more critical as more and more vehicle-related functions are integrated into single domain. Watchdog and heart beat are effective measures to ensure high availability. FDBus is equipped with built-in watchdog which sends heart beat between endpoints as keep-alive signal. Typically heart beat is initiated by server endpoint and the connected client endpoints will bounce back in response ASAP to show they are still alive. In addition to starting heart beat by individual server, the `Name server` can act as global watchdog to monitor all FDBus components they are all connected with `name server` as clients.
+Availability become more and more critical as more and more vehicle-related functions are integrated into single domain. Watchdog and heart beat are effective measures to ensure high availability. FDBus is equipped with built-in watchdog to monitor healthy of SW components by sending heart beat between endpoints as keep-alive signal, based on which reliable and robust infrastructure can be established. Typically heart beat is initiated by server endpoint and the connected client endpoints will bounce back in response ASAP to show they are still alive. In addition to starting heart beat by individual server, the `Name server` can act as global watchdog to monitor all FDBus components they are all connected with `name server` as clients.
 
 Name Server as Global Watchdog
 =================================
@@ -33,6 +33,8 @@ The following code is implemented by `super monitor` to subscribe and handle 'he
          {
              for (auto it = dropped_list.begin(); it != dropped_list.end(); ++it)
              {
+                 // mPid represents pid of the client process
+                 // mClientName represents name of client endpoint
                  FDB_LOG_F("Error!!! Endpoint drops - name: %s, pid: %d\n", it->mClientName.c_str(), it->mPid);
                  // Do something upon the process represented by its pid in it->mPid.
              }
@@ -73,10 +75,29 @@ Once enabled, heart beat between server and clients are activated and non-respon
          // CFdbMessage::kickDog() sends the message represented by 'msg_ref' to
          // another worker to execute the specified lambda. In the lambda
          // CFdbMessage::feedDog(msg_ref) is called and response of the heart beat
-         // is sent to 
+         // is sent to the server indicating I'm still alive.
          CFdbMessage::kickDog(msg_ref, worker(), [](CBaseJob::Ptr &msg_ref)
              {
                  CFdbMessage::feedDog(msg_ref);
+                 // or you can call CFdbMessage::kickDog() again if you would
+                 // like to check healthy of another worker. 
              });
      }
  };
+
+At server side, once non-responsive(death) of a client is detected, you can get notified by overriding onBark() method as below:
+
+.. code-block:: C++
+
+ // override onBark() to take action upon death of a client represented by 'session'
+ void CFdbBaseObject::onBark(CFdbSession *session)
+ {
+     // session->pid() represents pid of the client process
+     // session->getEndpointName() represent name of client endpoint
+     LOG_F("CFdbBaseObject: NAME %s, PID %d: NO RESPONSE!!!\n", session->getEndpointName().c_str(),
+                                                                session->pid());
+ }
+
+Conclusion
+============
+FDBus provides a built-in, easy-to-use watchdog enabling establishing of reliable, highly available platform for model vehicle architecture.
