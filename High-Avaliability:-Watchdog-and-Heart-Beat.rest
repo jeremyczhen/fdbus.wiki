@@ -40,6 +40,43 @@ The following code is implemented by `super monitor` to subscribe and handle 'he
      }
  }
 
+To enable the watchdog, adding the following option while starting `name server`:
+
+```
+
+> name_server -d 'interval:retries'
+  interval - span of time between two consecutive heart beat signal
+  retries - how many heart beat to be sent on lose of response before declaring death to 'super monitor'
+
+```
+
 Generic Watchdog in Server
 =============================
-Watchdog of `name server` is just an implementation of 
+Watchdog of `name server` is just an implementation of generic watchdog of FDBus. A server can enable the built-in watchdog to monitor all connected clients by calling one of the following two methods:
+
+**CFdbBaseObject::enableWatchdog(true);**
+
+or
+
+**CFdbBaseObject::startWatchdog(int32_t interval, int32_t max_retries)**
+
+Once enabled, heart beat between server and clients are activated and non-responsive of any client can be detected by server. At client side, the default action upon receiving of heart beat is sending response to the server immediately at FDBus context thread. The client can override the default action to monitor more threads inside the client process. The following is an example:
+
+.. code-block:: C++
+
+ class CMyClient : public CBaseClient
+ {
+ protected:
+     // override onKickDog() to handle heart beat by yourself.
+     void onKickDog(CBaseJob::Ptr &msg_ref)
+     {
+         // CFdbMessage::kickDog() sends the message represented by 'msg_ref' to
+         // another worker to execute the specified lambda. In the lambda
+         // CFdbMessage::feedDog(msg_ref) is called and response of the heart beat
+         // is sent to 
+         CFdbMessage::kickDog(msg_ref, worker(), [](CBaseJob::Ptr &msg_ref)
+             {
+                 CFdbMessage::feedDog(msg_ref);
+             });
+     }
+ };
