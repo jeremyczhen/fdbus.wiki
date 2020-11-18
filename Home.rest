@@ -22,5 +22,7 @@
 
 `Enabling Features of FDBus Client and Server (Endpoint) <https://github.com/jeremyczhen/fdbus/wiki/Enabling-Features-of-FDBus-Client-and-Server-(Endpoint)>`_
 
+`High Avaliability: Watchdog and Heart Beat <https://github.com/jeremyczhen/fdbus/wiki/High-Avaliability:-Watchdog-and-Heart-Beat>`_
+
 **Enjoy FDBus and feel free to make contribution!**
 
