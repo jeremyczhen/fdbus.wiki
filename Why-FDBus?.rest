@@ -1,6 +1,6 @@
 Introduction
 ==============
-FDBus is a generic distributed component framework for a variety of platforms in both embedded and desktop system. It provides a common solution to build up components working cooperatively by information exchange. It is a light-weight but powerful implementation of component framework and is well designed to be small in footprint without dependence on 3rd library. However, it holds almost all features a component framework is supposed to possess:
+FDBus is a generic distributed SOA(Service Oriented Architecture) framework for a variety of platforms in both embedded and desktop system. It provides a common solution to build up components working cooperatively by information exchange. It is a light-weight but powerful implementation of SOA framework and is well designed to be small in footprint without dependence on 3rd library. Moreover, it is more than just a SOA framework; it provides rich functions, utilities and tools as basis of domain software infrastructure:
 
 worker and event loop
 ----------------------
@@ -26,14 +26,19 @@ The central of FDBus is to glue distributed complements into an organic whole by
 - flexible in extension
 - portable across platforms
 - secure and reliable
+- communication model:
+ - request-reply
+ - subscribe-publish
+ - notification centre
+
 These features are achieved by:
 
-- consistency in local and remote access: IPC might take place within a host or cross host boundary. Whatever it is, the essence is communication between components. FDBus can handle local and remote IPC consistently: a component doesn't need to be aware of where other components resides when talk with them. FDBus makes decision on the most suitable connection between components: if two components are running at the same host, UDS (Unix-Domain Socket) is used (UDS shall be supported by the host); if they are deployed at different hosts, TCP socket will be used.
+- consistency in local and remote access: IPC might take place within a host or cross host boundary. Whatever it is, the essence is communication between components. FDBus can handle local and remote IPC in a consistent way: a component doesn't need to be aware of where other components are deployed when talk with each other. FDBus makes decision and chooses the most suitable connection between components: if two components are running at the same host, UDS (Unix-Domain Socket) is used (UDS shall be supported by the host); if they are deployed at different hosts, TCP socket will be used. In the late case UDP is also supported for low latency data transmission.
 - address allocation and naming:
- - There is a daemon called ``name server`` responsible for address allocation and resolution. A server does not need to specify a 'real' address explicitly when bind to addresses. Instead it just register itself to ``name server`` with an arbitrary string as name. ``Name server`` generates non-conflict real addresses and send to the server. Usually the addresses contain an UDS address for local access and a TCP address for remote access. Upon receiving the addresses, the server binds to them and is ready to accept requests from all of them.
- - For client the same rule apply. To connect to a server the client doesn't need to know the protocol-specific addresses the server is bound to. Instead it just queries the ``name server`` with name of the server. ``Name server`` can pick up a suitable address of the server and returns to the client: if the server and client locate at the same host, UDS address is given; otherwise TCP address is given. Client connects to the server with the particular address received.
+ - There is a daemon called ``name server`` responsible for address allocation and resolution. A server does not need to specify the 'real' address (such as IP address, port number, UDS file path...) explicitly to bind. Instead it just need to register itself to ``name server`` with an arbitrary string as name. ``Name server`` generates non-conflict real addresses and send to the server. Usually the addresses contain an UDS address for local access and a TCP address for remote access. Upon receiving the addresses, the server binds to them and is ready to accept requests from all of them.
+ - For client the same rule apply. To connect to a server the client doesn't need to know the protocol-specific addresses the server is bound to. Instead it just queries the ``name server`` with name of the server. ``Name server`` can pick up a suitable address of the server and returns to the client: if the server and client locate at the same host, UDS address is given; otherwise TCP or UDP address is given. Client connects to the server with the particular address received.
 - direct connection: Once client and server is connected, they talk to each other directly without a router in between. This is different from D-Bus which require a daemon to forward every message from one component to another.
-- serializer and deserializer: FDBus is equiped with build-in serializer and deserializer which supports scalar types, string types, complex types, and array of these types which meets most of use cases. However, FDBus is not limited to particular serializer/deserializer. 3rd solution such as protobuf,jSON can also be used only if components use the same method to talk with each other.
+- serializer and deserializer: FDBus is equiped with build-in serializer and deserializer which supports scalar types, string types, complex types, and array of these types which meets most of use cases. However, FDBus is not limited to particular serializer/deserializer. 3rd solution such as protobuf, jSON can also be used only if components use the same method to talk with each other.
 
 networking
 -----------
@@ -42,11 +47,20 @@ FDBus supports connection of components at different hosts via network given the
 multiple platform and language
 --------------------------------
 The following platforms are verified to be supported:
+
 - Linux (Ubuntu, generic linux)
 - Android
 - QNX
 - Windows
 The programming language is C++. For Android, it is also accessable with Java via JNI. One use case is to communicate between server in C++ at QNX and application in Java at Android with wire format being protocol buffer.
+
+multiple language binding
+--------------------------
+FDBus is written with C++ thereby C++ is naturally supported and full features are supported. In addition the following programming language can be support (with limited functionalities) for different use case:
+
+- C (doesn't support object, app framework, built-in serializer)
+- Java (doesn't support object, app framework)
+- Python (doesn't support object, app framework, built-in serializer)
 
 Enhanced secure policy
 --------------------------
@@ -78,6 +92,16 @@ Another tool is for debug trace, just like DLT. Applications can call FDBus trac
 - error
 - fatal
 - silent
+
+Rich set of tools
+------------------
+In addition to ``logsvc``, FDBus also provides rich set of tools for developer and maintainer to get better visibility into details of the whole system:
+
+- ``lssvc``: list all services (local and remote)
+- ``lsclt``: list all connected clients of a service
+- ``lshost``: list all hosts joined the FDBus network
+- ``lsevt``: list all cached events of a service
+- ``fdbxclient/fdbxserver``: tools for performance test (throughput and latency)
 
 Use cases
 =============
