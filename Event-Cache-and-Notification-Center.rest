@@ -1,4 +1,4 @@
-Overview
+Introduction
 ==================
 The purpose of `CFdbBaseObject::onSubscribe()` is to return current value of event to subscriber. Since subscription of event might happen at any time, the event provider (usually the server) has to cache latest value of all events so that they can be retrieved immediately. The following is an example:
 
@@ -23,12 +23,12 @@ The purpose of `CFdbBaseObject::onSubscribe()` is to return current value of eve
             }
             switch (event_code) {
                 case EVENT_1: {
-                     // get current value of EVENT_1
+                     // get cached current value of EVENT_1 and broadcast
                      msg->broadcast(...);
                 }
                 break;
                 case EVENT_2: {
-                     // get current value of EVENT_2
+                     // get cached current value of EVENT_2 and broadcast
                      msg->broadcast(...);
                 }
                 break;
@@ -44,7 +44,7 @@ Technically it is possible for the user to keep a snapshot of latest values of a
 
 Event Cache
 =================
-Event provider can optionally enable event cache which allocate and manage a piece of memory for each event to store latest streamlined value before brodacasting. Calling the following method to enable event cache (usually at server side):
+Event provider can optionally enable event cache which allocate and manage a piece of memory for each event to store latest streamlined value before broadcasting. Calling the following method to enable event cache (usually at server side):
 
 **CFdbBaseObject::enableEventCache(true)**
 
@@ -60,9 +60,9 @@ Another add-on of event cache is the availability of `get()` method at client si
 
 Notification Center
 ======================
-Usually distributed system with Client-Server model can deal with all requirements on information exchange. However, centralized messaging system still possesses its advantage in many cases. Centralized system is usually much easy to use than distributed system. It provides a simple solution to distribute global attributes (speed, temperature, battery...) in a centralized way. The MQTT is an example of centralized event distribution system.
+Usually distributed IPC adopting Client-Server model can meet all requirements on information exchange. However, centralized messaging system still possesses its advantage in many cases. Centralized system is usually much easy to use than distributed system. It provides a simple solution to distribute global attributes (speed, temperature, battery...) in a centralized way. The MQTT is an example of centralized event distribution system.
 
-Based on event cache FDBus also provides a centralized event distribution server called notification center. It allows endpoints to publish event as well as subscribe notification upon publish. Thanks to event cache, published events are cached in notification center so that they can be retrieved in response to query or subscription (via initial value reply or get()).
+Based on event cache FDBus also provides a centralized event distribution server called notification centre. It allows endpoints to publish event as well as subscribe notification upon publish. Thanks to event cache, published events are cached in notification centre so that they can be retrieved in response to query or subscription (via initial value reply or get()).
 
 ```
 Notification Center with 3 endpoints connected
@@ -73,7 +73,7 @@ Notification Center with 3 endpoints connected
                            +-------------+                                V    |
                            |             |                          +---------------+
       /------------------->| Notification|<--------------------\    |    endpoint   |
-      |        /-----------|   Center    | -----------\        |    +---------------+
+      |        /-----------|   Centre    | -----------\        |    +---------------+
       |        |           +-------------+            |        |
       |        |                                      |        |
    publish   notify                                 notify  publish
@@ -86,11 +86,11 @@ Notification Center with 3 endpoints connected
    +---------------+                               +---------------+
 ```
 
-The following command launches notification center:
+The following command launches notification centre:
 
 **ntfcenter -n name [-p peer1[,peer2][,...]]**
 
-Notification center is a normal FDBus server and the -n argument specifies the server name. The -p option specify interconnected notification centers when multiple instance of notification centers are deployed. This is similar to router of internet: a router not only serve for route of local events, it is also able to forward events to other routes so that the events can spread to the whole network.
+Notification centre is a normal FDBus server and the -n argument specifies the server name. The -p option specify interconnected notification centres when multiple instance of notification centres are deployed. This is similar to router of internet: a router not only serve for route of local events, it is also able to forward events to other routes so that the events can spread to the whole network.
 
 ```
  +----------+             +--------+          +--------+          +----------+
@@ -104,7 +104,7 @@ Notification center is a normal FDBus server and the -n argument specifies the s
 
 ```
 
-Consequently endpoints connected with notification center are normal FDBus clients of notification center. Events can subscribed with `subscribe()` when `onOnline()` is triggered; Notification of events can be received via `onBroadcast()`. A new method: publish(event_code, topic, value, always_update) is introduced to publish event represented by (event_code, topic) to other endpoints via notification center. The following is an example of endpoint of notification center:
+Consequently endpoints connected with notification centre are normal FDBus clients of notification centre. Events can subscribed with `subscribe()` when `onOnline()` is triggered; Notification of events can be received via `onBroadcast()`. A new method: publish(event_code, topic, value, always_update) is introduced to publish event represented by (event_code, topic) to other endpoints via notification centre. The following is an example of endpoint of notification centre:
 
 .. code-block:: C++
 
@@ -119,7 +119,7 @@ Consequently endpoints connected with notification center are normal FDBus clien
         subscribeSync(msg_ref, subscribe_list);
 
         // produce and publish data: the data published will be broadcasted
-        // by notification center so that consumers can receive the data
+        // by notification centre so that consumers can receive the data
         publish(event3, topic3, data);
         publish(event4, topic4, data);
 
