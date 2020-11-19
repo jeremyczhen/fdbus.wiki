@@ -14,11 +14,15 @@ Since UDP is not connection-oriented, it is not intended for request-reply model
 
 one-way request (send())
 -------------------------
-`CFdbBaseObject::send()` family is used to send request to server without reply expected. A new argument `fast` is added for UDP selection: if it is false, only UDS and TCP are adopted (automatically selected according to deployment of client and server); if it is true, UDP is preferred over TCP. The user can select which protocol to be used by characteristics of data to be transmitted. The underlying protocol doesn't affect reception and processing of data at server side. Server handle the request in `CFdbBaseObject::onInvoke()` as usual without awareness of whether the data comes from TCP or UDP.
+`CFdbBaseObject::send()` family is used to send request to server without reply expected. A new argument `fast` is added to select transmission mode: if it is false, only UDS and TCP are considered (automatically selected according to deployment of client and server); if it is true and the transmission should go through network, UDP is preferred over TCP. Whatever underlying protocol is used, the receiver side (the server) is not affected: the server handle the request in `CFdbBaseObject::onInvoke()` as usual without awareness of whether the data comes from TCP or UDP.
 
 broadcast
 -----------
-`CFdbBaseObject::broadcast()` family is used to broad events to subscribed clients. Similar to `send()`, the `fast` argument is added for UDP selection. Client also doesn't care about which underlying protocol is used and processes events in the same way as UDS/TCP.
+`CFdbBaseObject::broadcast()` family is used to broad events to clients who subscribed the event. Similar to `send()`, the `fast` argument is added for transmission mode selection. Client also doesn't care about which underlying protocol is used and processes events in the same way as UDS/TCP.
+
+Warning
+=========
+The reduced delay is at the cost of high possibility of data corrupt. If the network condition is not stable or suffer from high error rate, be very careful to use UDP because the data package is likely to be dropped or corrupted. Only if you are confident about the impact of transmission failure that you can enable and use this feature. 
 
 Summary
 =========
