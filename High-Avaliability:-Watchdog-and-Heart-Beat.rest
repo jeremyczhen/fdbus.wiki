@@ -4,31 +4,32 @@ Availability become more and more critical as more and more vehicle-related func
 
 Name Server as Global Watchdog
 =================================
-Each system (QNX/Linux/Windows...) is deployed with a `name server` responsible for service name resolution. Thereby each process in a system is connected with `name server` as a client to request service of `name server`. If enabled, a watchdog can be started by `name server`to maintain heart beat with the clients and monitor the availability of them. If a client fails to response within certain time limitation, the client is regarded as 'abnormal' and lead to a death signal broadcasted by `name server`. An 'super monitor' can subscribe the death signal and take proper measure upon receiving of the signal like restarting the non-responsive client.
+Each host(QNX/Linux/Windows...) is deployed with a `name server` responsible for service name resolution. Thereby each process in a system is connected with `name server` as a client to request service of `name server`. If enabled, a watchdog can be started by `name server`to maintain heart beat with the clients and monitor the availability of them. If a client fails to response within certain time limitation, the client is regarded as 'abnormal' and lead to a death signal broadcasted by `name server`. An 'super monitor' can subscribe the death signal and take proper measure upon receiving of the signal like restarting the non-responsive client.
 
 ```
-                                                                              +----------+
-                                                            /---heart beat----| client 1 |
-        /----------------monitor----------------\           |                 +----------+
+                                                                              +-----------------------+
+                                                            /---heart beat----| NS client (process 1) |
+        /----------------monitor----------------\           |                 +-----------------------+
         |                                       |           |
-+-------+-------+                        +------V------+    /                 +----------+
-| super monitor |<------death signal-----| name server |--------heart beat----| client 2 |
-+---------------+                        +-------------+    \                 +----------+
++-------+-------+                        +------V------+    /                 +-----------------------+
+| super monitor |<------death signal-----| name server |--------heart beat----| NS client (process 2) |
++---------------+                        +-------------+    \                 +-----------------------+
                                                             |
-                                                            |                 +----------+
-                                                            \---heart beat----| client N |
-                                                                              +----------+
+                                                            |                 +-----------------------+
+                                                            \---heart beat----| NS client (process N) |
+                                                                              +-----------------------+
+NS client: Client of Name Server
 
 ```
 
-The following code is implemented by `super monitor` to subscribe and handle 'heart failure' of clients:
+The following code is implemented by `super monitor` to subscribe and handle 'heart failure' of NS clients:
 
 .. code-block:: C++
 
  int main(int argc, char **argv)
  {
      FDB_CONTEXT->start();
-     // pass a lambda which will be called once death of client is detected by name server
+     // pass a lambda which will be called once death of NS client is detected by name server
      FDB_CONTEXT->registerNsWatchdogListener([](const tNsWatchdogList &dropped_list)
          {
              for (auto it = dropped_list.begin(); it != dropped_list.end(); ++it)
@@ -42,7 +43,7 @@ The following code is implemented by `super monitor` to subscribe and handle 'he
      }
  }
 
-To enable the watchdog, adding the following option while starting `name server`:
+To enable the global watchdog, adding the following option while starting `name server`:
 
 ```
 
@@ -62,7 +63,7 @@ or
 
 **CFdbBaseObject::startWatchdog(int32_t interval, int32_t max_retries)**
 
-Once enabled, heart beat between server and clients are activated and non-responsive of any client can be detected by server. At client side, the default action upon receiving of heart beat is sending response to the server immediately at FDBus context thread. The client can override the default action to monitor more threads inside the client process. The following is an example:
+Once enabled, heart beat between server and clients are activated thereby non-responsive of any client can be detected by server. At client side, the default action upon receiving of heart beat is sending response to the server immediately at FDBus context thread. The client can override the default action to monitor more threads inside the client process. The following is an example:
 
 .. code-block:: C++
 
