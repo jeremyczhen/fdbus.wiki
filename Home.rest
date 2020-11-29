@@ -24,5 +24,7 @@
 
 `High Avaliability: Watchdog and Heart Beat <https://github.com/jeremyczhen/fdbus/wiki/High-Avaliability:-Watchdog-and-Heart-Beat>`_
 
+`protobus: Protobuf + FDBus <https://github.com/jeremyczhen/protobus/wiki/Binding-Service-of-Protocol-Buffers-with-FDBus>`_
+
 **Enjoy FDBus and feel free to make contribution!**
 
