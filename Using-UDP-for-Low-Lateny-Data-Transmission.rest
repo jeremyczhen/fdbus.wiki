@@ -14,11 +14,11 @@ Since UDP is not connection-oriented, it is not intended for request-reply model
 
 one-way request (send())
 -------------------------
-`CFdbBaseObject::send()` family is used to send request to server without reply expected. A new argument `fast` is added to select transmission mode: if it is false, only UDS and TCP are considered (automatically selected according to deployment of client and server); if it is true and the transmission should go through network, UDP is preferred over TCP. Whatever underlying protocol is used, the receiver side (the server) is not affected: the server handle the request in `CFdbBaseObject::onInvoke()` as usual without awareness of whether the data comes from TCP or UDP.
+`CFdbBaseObject::send()` family is used to send request to server without reply expected. A new argument `qos` is added to select transmission mode: if it is FDB_QOS_RELIABLE, only UDS and TCP are considered (automatically selected according to deployment of client and server); if it is FDB_QOS_BEST_EFFORTS and the traffics should go across network, UDP is preferred over TCP. Whatever underlying protocol is used, the receiver side (the server) is not affected: the server handle the request in `CFdbBaseObject::onInvoke()` as usual without awareness of whether the data comes from TCP or UDP.
 
 broadcast
 -----------
-`CFdbBaseObject::broadcast()` family is used to broad events to clients who subscribed the event. Similar to `send()`, the `fast` argument is added for transmission mode selection. Client also doesn't care about which underlying protocol is used and processes events in the same way as UDS/TCP.
+`CFdbBaseObject::broadcast()` family is used to broad events to clients who subscribed the event. Similar to `send()`, the `qos` argument is added for transmission mode selection. Client also doesn't care about which underlying protocol is used and processes events in the same way as UDS/TCP.
 
 Warning
 =========
